@@ -111,15 +111,11 @@ mlmodel = ct.convert(
     minimum_deployment_target=ct.target.iOS17,
     compute_precision=ct.precision.FLOAT16,
     convert_to="mlprogram",
+    skip_model_load=True,
 )
 mlmodel.short_description = "HTDemucs 4 tracce (drums, bass, other, vocals) - ARNOSTEMS"
 mlmodel.save(OUT)
 print("Salvato", OUT)
 
-try:
-    pred = mlmodel.predict({"mix": mix.numpy()})["stems"]
-    d = np.abs(pred - ref.numpy())
-    print(f"Core ML vs originale: max {d.max():.3e}, medio {d.mean():.3e}, "
-          f"ampiezza riferimento {np.abs(ref.numpy()).mean():.3e}")
-except Exception as e:  # la verifica non deve bloccare
-    print("Verifica Core ML non eseguita:", e)
+np.save("prova_mix.npy", mix.numpy())
+np.save("prova_ref.npy", ref.numpy())
