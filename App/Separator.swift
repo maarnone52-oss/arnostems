@@ -63,7 +63,7 @@ struct Separator {
             for i in 0..<(2 * L) { pIn[i] = 0 }
             for i in 0..<quanti { pIn[i] = sx[inizio + i]; pIn[L + i] = dx[inizio + i] }
 
-            let ris = try modello.prediction(from: MLDictionaryFeatureProvider(dictionary: ["mix": input]))
+            let ris = try await modello.prediction(from: MLDictionaryFeatureProvider(dictionary: ["mix": input]))
             guard let o = ris.featureValue(for: "stems")?.multiArrayValue else {
                 throw ErroreSeparazione.audio("uscita del modello mancante")
             }
