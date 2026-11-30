@@ -44,7 +44,8 @@ struct Separator {
         }
         let cfg = MLModelConfiguration()
         cfg.computeUnits = .cpuAndGPU
-        let modello = try MLModel(contentsOf: murl, configuration: cfg)
+        var modello = try MLModel(contentsOf: murl, configuration: cfg)
+        var soloCPU = false
 
         let L = Self.L
         let passo = L * 3 / 4
@@ -63,7 +64,18 @@ struct Separator {
             for i in 0..<(2 * L) { pIn[i] = 0 }
             for i in 0..<quanti { pIn[i] = sx[inizio + i]; pIn[L + i] = dx[inizio + i] }
 
-            let ris = try await modello.prediction(from: MLDictionaryFeatureProvider(dictionary: ["mix": input]))
+            let dati = try MLDictionaryFeatureProvider(dictionary: ["mix": input])
+            let ris: MLFeatureProvider
+            do {
+                ris = try await modello.prediction(from: dati)
+            } catch where !soloCPU {
+                // Il chip grafico non ce la fa: si passa al processore principale
+                let c2 = MLModelConfiguration()
+                c2.computeUnits = .cpuOnly
+                modello = try MLModel(contentsOf: murl, configuration: c2)
+                soloCPU = true
+                ris = try await modello.prediction(from: dati)
+            }
             guard let o = ris.featureValue(for: "stems")?.multiArrayValue else {
                 throw ErroreSeparazione.audio("uscita del modello mancante")
             }
