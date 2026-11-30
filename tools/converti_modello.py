@@ -55,8 +55,10 @@ def _kernels(n_fft):
 
 def my_spectro(x, n_fft=512, hop_length=None, pad=0):
     assert pad == 0
-    hop = hop_length or n_fft // 4
-    *other, length = x.shape
+    n_fft = int(n_fft)
+    hop = int(hop_length or n_fft // 4)
+    other = [int(v) for v in x.shape[:-1]]
+    length = int(x.shape[-1])
     x = x.reshape(-1, 1, length)
     x = F.pad(x, (n_fft // 2, n_fft // 2), mode="reflect")
     W, _, _ = _kernels(n_fft)
@@ -65,9 +67,11 @@ def my_spectro(x, n_fft=512, hop_length=None, pad=0):
 
 def my_ispectro(z, hop_length=None, length=None, pad=0):
     assert pad == 0
-    *other, two, freqs, frames = z.shape
+    other = [int(v) for v in z.shape[:-3]]
+    freqs, frames = int(z.shape[-2]), int(z.shape[-1])
+    length = int(length)
     n_fft = 2 * freqs - 2
-    hop = hop_length or n_fft // 4
+    hop = int(hop_length or n_fft // 4)
     _, Wi, w = _kernels(n_fft)
     y = F.conv_transpose1d(z.reshape(-1, 2 * freqs, frames), Wi, stride=hop)
     tot = (frames - 1) * hop + n_fft
@@ -80,11 +84,11 @@ def my_ispectro(z, hop_length=None, length=None, pad=0):
     return y.reshape(*other, length)
 
 def my_magnitude(self, z):
-    B, C, two, Fr, T = z.shape
+    B, C, two, Fr, T = [int(v) for v in z.shape]
     return z.reshape(B, C * 2, Fr, T)
 
 def my_mask(self, z, m):
-    B, S, C, Fr, T = m.shape
+    B, S, C, Fr, T = [int(v) for v in m.shape]
     return m.view(B, S, -1, 2, Fr, T)
 
 H.spectro = my_spectro
