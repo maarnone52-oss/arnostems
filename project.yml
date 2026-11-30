@@ -11,7 +11,7 @@ targets:
     scheme: {}
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: it.arnone.arnostems
+        PRODUCT_BUNDLE_IDENTIFIER: It.arnone.arnostems
         MARKETING_VERSION: "0.1"
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: YES
