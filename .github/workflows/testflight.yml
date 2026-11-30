@@ -7,11 +7,10 @@ on:
 
 jobs:
   modello:
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
         include:
           - { nome: htdemucs, file: HTDemucs, quant: "" }
@@ -35,13 +34,10 @@ jobs:
       - name: Converti Demucs in Core ML
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          pip install "numpy<2" torch==2.5.0 torchaudio==2.5.0 coremltools==8.3.0
+          pip install "numpy<2" torch==2.5.0 torchaudio==2.5.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install coremltools==8.3.0
           pip install demucs==4.0.1
           python tools/converti_modello.py ${{ matrix.nome }} ${{ matrix.file }}.mlpackage ${{ matrix.quant }}
-      - name: Verifica modello (informativa)
-        if: steps.cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        run: python tools/verifica_modello.py ${{ matrix.file }}.mlpackage
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.file }}
