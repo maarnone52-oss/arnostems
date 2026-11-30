@@ -9,15 +9,21 @@ targets:
     platform: iOS
     sources:
       - path: App
-        excludes: ["HTDemucs.mlpackage/**"]
+        excludes: ["*.mlpackage/**"]
       - path: App/HTDemucs.mlpackage
+        type: file
+        buildPhase: sources
+      - path: App/HTDemucs6.mlpackage
+        type: file
+        buildPhase: sources
+      - path: App/HTDemucsFT.mlpackage
         type: file
         buildPhase: sources
     scheme: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: It.arnone.arnostems
-        MARKETING_VERSION: "0.4"
+        MARKETING_VERSION: "0.5"
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: ARNOSTEMS

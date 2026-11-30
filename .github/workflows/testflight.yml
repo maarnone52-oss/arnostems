@@ -8,15 +8,22 @@ on:
 jobs:
   modello:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: htdemucs, file: HTDemucs, quant: "" }
+          - { nome: htdemucs_6s, file: HTDemucs6, quant: "" }
+          - { nome: htdemucs_ft, file: HTDemucsFT, quant: int8 }
     steps:
       - uses: actions/checkout@v4
       - name: Cache modello
         id: cache
         uses: actions/cache@v4
         with:
-          path: HTDemucs.mlpackage
-          key: modello-${{ hashFiles('tools/converti_modello.py') }}
+          path: ${{ matrix.file }}.mlpackage
+          key: modello-${{ matrix.nome }}-${{ matrix.quant }}-${{ hashFiles('tools/converti_modello.py') }}
       - uses: actions/setup-python@v5
         if: steps.cache.outputs.cache-hit != 'true'
         with:
@@ -26,15 +33,15 @@ jobs:
         run: |
           pip install "numpy<2" torch==2.5.0 torchaudio==2.5.0 coremltools==8.3.0
           pip install demucs==4.0.1
-          python tools/converti_modello.py HTDemucs.mlpackage
+          python tools/converti_modello.py ${{ matrix.nome }} ${{ matrix.file }}.mlpackage ${{ matrix.quant }}
       - name: Verifica modello (informativa)
         if: steps.cache.outputs.cache-hit != 'true'
         continue-on-error: true
-        run: python tools/verifica_modello.py HTDemucs.mlpackage
+        run: python tools/verifica_modello.py ${{ matrix.file }}.mlpackage
       - uses: actions/upload-artifact@v4
         with:
-          name: modello
-          path: HTDemucs.mlpackage
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}.mlpackage
 
   build:
     needs: modello
@@ -43,8 +50,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: modello
+          name: HTDemucs
           path: App/HTDemucs.mlpackage
+      - uses: actions/download-artifact@v4
+        with:
+          name: HTDemucs6
+          path: App/HTDemucs6.mlpackage
+      - uses: actions/download-artifact@v4
+        with:
+          name: HTDemucsFT
+          path: App/HTDemucsFT.mlpackage
 
       - name: Prepara il progetto Xcode
         run: |

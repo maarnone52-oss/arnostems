@@ -2,12 +2,28 @@ import AVFoundation
 import CoreML
 
 enum Stem: String, CaseIterable, Identifiable {
-    case voce, batteria, basso, altro
+    case voce, batteria, basso, chitarra, piano, altro
     var id: String { rawValue }
     var nome: String { rawValue.capitalized }
-    /// Posizione nell'uscita di HTDemucs: drums, bass, other, vocals
-    var indiceModello: Int {
-        switch self { case .batteria: 0; case .basso: 1; case .altro: 2; case .voce: 3 }
+}
+
+enum Modalita: String, CaseIterable, Identifiable {
+    case quattro, sei, alta
+    var id: String { rawValue }
+    var nome: String {
+        switch self {
+        case .quattro: "4 tracce"
+        case .sei: "6 tracce (+ chitarra e piano)"
+        case .alta: "4 tracce alta qualità (lenta)"
+        }
+    }
+    var file: String {
+        switch self { case .quattro: "HTDemucs"; case .sei: "HTDemucs6"; case .alta: "HTDemucsFT" }
+    }
+    /// Ordine delle tracce in uscita dal modello (drums, bass, other, vocals[, guitar, piano])
+    var ordine: [Stem] {
+        self == .sei ? [.batteria, .basso, .altro, .voce, .chitarra, .piano]
+                     : [.batteria, .basso, .altro, .voce]
     }
 }
 
@@ -23,6 +39,7 @@ enum ErroreSeparazione: LocalizedError {
 
 /// Separazione con Demucs (HTDemucs) su Core ML, tutto offline.
 struct Separator {
+    let modalita: Modalita
     static let sr: Double = 44100
     static let L = 343980            // lunghezza blocco del modello (7,8 s)
 
@@ -39,7 +56,7 @@ struct Separator {
         let dev = Float(max(sqrt(max(somma2 / Double(n) - Double(media * media), 0)), 1e-8))
         for i in 0..<n { sx[i] = (sx[i] - media) / dev; dx[i] = (dx[i] - media) / dev }
 
-        guard let murl = Bundle.main.url(forResource: "HTDemucs", withExtension: "mlmodelc") else {
+        guard let murl = Bundle.main.url(forResource: modalita.file, withExtension: "mlmodelc") else {
             throw ErroreSeparazione.modelloMancante
         }
         let cfg = MLModelConfiguration()
@@ -52,7 +69,8 @@ struct Separator {
         // Peso triangolare per sovrapporre i blocchi
         var peso = [Float](repeating: 0, count: L)
         for i in 0..<L { peso[i] = Float(min(i + 1, L - i)) }
-        var uscita = [[Float]](repeating: [Float](repeating: 0, count: n), count: 8)
+        let S = modalita.ordine.count
+        var uscita = [[Float]](repeating: [Float](repeating: 0, count: n), count: S * 2)
         var pesoTot = [Float](repeating: 0, count: n)
 
         let input = try MLMultiArray(shape: [1, 2, NSNumber(value: L)], dataType: .float32)
@@ -88,7 +106,7 @@ struct Separator {
                 let p = o.dataPointer.bindMemory(to: Float.self, capacity: o.count)
                 leggi = { p[$0] }
             }
-            for s in 0..<4 {
+            for s in 0..<S {
                 for c in 0..<2 {
                     let base = s * st[1] + c * st[2]
                     let k = s * 2 + c
@@ -110,7 +128,7 @@ struct Separator {
         let base = url.deletingPathExtension().lastPathComponent
         let formato = AVAudioFormat(standardFormatWithSampleRate: Self.sr, channels: 2)!
         var urls: [Stem: URL] = [:]
-        for stem in Stem.allCases {
+        for (indice, stem) in modalita.ordine.enumerated() {
             let u = cartella.appendingPathComponent("\(base) - \(stem.nome).wav")
             try? FileManager.default.removeItem(at: u)
             let settings: [String: Any] = [
@@ -122,7 +140,7 @@ struct Separator {
             let blocco = 65536
             let buf = AVAudioPCMBuffer(pcmFormat: formato, frameCapacity: AVAudioFrameCount(blocco))!
             var pos = 0
-            let k = stem.indiceModello * 2
+            let k = indice * 2
             while pos < n {
                 let q = min(blocco, n - pos)
                 let l = buf.floatChannelData![0], r = buf.floatChannelData![1]

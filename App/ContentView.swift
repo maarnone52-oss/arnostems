@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var tracce: [Stem: URL] = [:]
     @State private var titolo = "Nessun brano"
     @State private var errore: String?
+    @State private var modalita: Modalita = .quattro
 
     var body: some View {
         NavigationStack {
@@ -19,7 +20,7 @@ struct ContentView: View {
                 }
 
                 if !tracce.isEmpty {
-                    ForEach(Stem.allCases) { s in
+                    ForEach(Stem.allCases.filter { tracce[$0] != nil }) { s in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text(s.nome).font(.subheadline.bold())
@@ -43,11 +44,17 @@ struct ContentView: View {
                         .buttonStyle(.borderedProminent).controlSize(.large)
 
                     ShareLink(items: Stem.allCases.compactMap { tracce[$0] }) {
-                        Label("Esporta le 4 tracce (WAV)", systemImage: "square.and.arrow.up")
+                        Label("Esporta le tracce (WAV)", systemImage: "square.and.arrow.up")
                     }
                 }
 
                 Spacer()
+
+                Picker("Modalità", selection: $modalita) {
+                    ForEach(Modalita.allCases) { Text($0.nome).tag($0) }
+                }
+                .pickerStyle(.menu)
+                .disabled(progresso != nil)
 
                 Button { scegli = true } label: {
                     Label("Scegli un brano", systemImage: "music.note")
@@ -56,7 +63,7 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .disabled(progresso != nil)
 
-                Text("Versione di prova 0.4 – Demucs precisione piena")
+                Text("Versione di prova 0.5 – Demucs 4/6 tracce")
                     .font(.caption2).foregroundStyle(.secondary)
             }
             .padding()
@@ -77,11 +84,12 @@ struct ContentView: View {
         tracce = [:]
         titolo = url.deletingPathExtension().lastPathComponent
         progresso = 0
+        let m = modalita
         do {
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             let cartella = docs.appendingPathComponent(titolo)
             let r = try await Task.detached(priority: .userInitiated) {
-                try await Separator().separa(url: url, cartella: cartella) { p in
+                try await Separator(modalita: m).separa(url: url, cartella: cartella) { p in
                     Task { @MainActor in progresso = p }
                 }
             }.value

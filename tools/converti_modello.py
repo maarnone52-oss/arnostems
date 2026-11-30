@@ -14,11 +14,18 @@ from demucs.pretrained import get_model
 import demucs.htdemucs as H
 
 torch.manual_seed(0)
-OUT = sys.argv[1] if len(sys.argv) > 1 else "HTDemucs.mlpackage"
+NOME = sys.argv[1]            # htdemucs | htdemucs_6s | htdemucs_ft
+OUT = sys.argv[2]
+QUANT = len(sys.argv) > 3 and sys.argv[3] == "int8"
 
-bag = get_model("htdemucs")
-model = bag.models[0] if hasattr(bag, "models") else bag
-model.eval()
+bag = get_model(NOME)
+reti = list(bag.models) if hasattr(bag, "models") else [bag]
+pesi = getattr(bag, "weights", None) or [[1.0] * len(reti[0].sources) for _ in reti]
+for r in reti:
+    r.eval()
+model = reti[0]
+print("Reti:", len(reti), "pesi:", pesi)
+model_sources = list(model.sources)
 print("Sorgenti:", model.sources, "samplerate", model.samplerate, "segment", model.segment)
 L = int(model.segment * model.samplerate)
 print("Lunghezza blocco:", L)
@@ -28,6 +35,33 @@ t = torch.arange(L) / model.samplerate
 mix = (0.3 * torch.sin(2 * math.pi * 110 * t) + 0.2 * torch.sin(2 * math.pi * 440 * t)
        + 0.1 * torch.randn(L)).unsqueeze(0).repeat(2, 1).unsqueeze(0)
 mix[:, 1] *= 0.8
+class Insieme(torch.nn.Module):
+    """Media pesata delle reti (per htdemucs_ft ogni rete cura una traccia)."""
+    def __init__(self, reti, pesi):
+        super().__init__()
+        self.reti = torch.nn.ModuleList(reti)
+        self.pesi = pesi
+    def forward(self, x):
+        S = len(self.pesi[0])
+        tot = [0.0] * S
+        uscite = []
+        for r, w in zip(self.reti, self.pesi):
+            if not any(w):
+                continue
+            out = r(x)
+            uscite.append((out, w))
+        res = []
+        for s in range(S):
+            acc = None
+            for out, w in uscite:
+                if w[s]:
+                    v = out[:, s] * w[s]
+                    acc = v if acc is None else acc + v
+                    tot[s] += w[s]
+            res.append(acc / tot[s])
+        return torch.stack(res, 1)
+
+model = Insieme(reti, pesi) if len(reti) > 1 else model
 with torch.no_grad():
     ref = model(mix.clone())
 print("Riferimento:", tuple(ref.shape))
@@ -93,8 +127,9 @@ def my_mask(self, z, m):
 
 H.spectro = my_spectro
 H.ispectro = my_ispectro
-model._magnitude = my_magnitude.__get__(model)
-model._mask = my_mask.__get__(model)
+for r in reti:
+    r._magnitude = my_magnitude.__get__(r)
+    r._mask = my_mask.__get__(r)
 
 with torch.no_grad():
     test = model(mix.clone())
@@ -113,9 +148,23 @@ mlmodel = ct.convert(
     convert_to="mlprogram",
     skip_model_load=True,
 )
-mlmodel.short_description = "HTDemucs 4 tracce (drums, bass, other, vocals) - ARNOSTEMS"
+if QUANT:
+    from coremltools.optimize.coreml import (OpLinearQuantizerConfig, OptimizationConfig,
+                                             linear_quantize_weights)
+    # Comprime a 8 bit i pesi della rete, ma NON le matrici della STFT
+    esclusi = {}
+    for f in mlmodel._mil_program.functions.values():
+        for op in f.operations:
+            if op.op_type == "const" and op.outputs[0].val is not None \
+                    and tuple(op.outputs[0].shape)[-1:] == (4096,) and op.outputs[0].shape[0] >= 4000:
+                esclusi[op.name] = None
+    print("Costanti STFT escluse dalla compressione:", len(esclusi))
+    cfg = OptimizationConfig(global_config=OpLinearQuantizerConfig(mode="linear_symmetric", weight_threshold=2048),
+                             op_name_configs=esclusi)
+    mlmodel = linear_quantize_weights(mlmodel, cfg)
+mlmodel.short_description = f"{NOME} {model_sources} - ARNOSTEMS"
 mlmodel.save(OUT)
 print("Salvato", OUT)
 
-np.save("prova_mix.npy", mix.numpy())
-np.save("prova_ref.npy", ref.numpy())
+np.save(OUT + ".mix.npy", mix.numpy())
+np.save(OUT + ".ref.npy", ref.numpy())
