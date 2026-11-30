@@ -57,3 +57,8 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8" \
             -authenticationKeyID ${{ secrets.ASC_KEY_ID }} \
             -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }}
+
+      - name: Log distribuzione (in caso di errore)
+        if: failure()
+        run: |
+          for f in $(find /var/folders -name "IDEDistribution*.log" 2>/dev/null); do echo "== $f"; grep -iE "error|bundle|app record|not found|forbidden|401|403|status" "$f" | tail -40; done
