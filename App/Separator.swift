@@ -1,46 +1,171 @@
 import AVFoundation
+import CoreML
 
 enum Stem: String, CaseIterable, Identifiable {
     case voce, batteria, basso, altro
     var id: String { rawValue }
     var nome: String { rawValue.capitalized }
+    /// Posizione nell'uscita di HTDemucs: drums, bass, other, vocals
+    var indiceModello: Int {
+        switch self { case .batteria: 0; case .basso: 1; case .altro: 2; case .voce: 3 }
+    }
 }
 
-/// Motore di separazione. Versione 0.1: SEGNAPOSTO.
-/// Copia il brano originale nelle 4 tracce, solo per collaudare app, mixer ed esportazione.
-/// Nella prossima versione qui verrà usato il modello Demucs su Core ML (chip neurale).
+enum ErroreSeparazione: LocalizedError {
+    case modelloMancante, audio(String)
+    var errorDescription: String? {
+        switch self {
+        case .modelloMancante: "Modello Demucs non trovato nell'app."
+        case .audio(let m): "Audio: \(m)"
+        }
+    }
+}
+
+/// Separazione con Demucs (HTDemucs) su Core ML, tutto offline.
 struct Separator {
+    static let sr: Double = 44100
+    static let L = 343980            // lunghezza blocco del modello (7,8 s)
+
     func separa(url: URL, cartella: URL, progresso: @escaping (Double) -> Void) async throws -> [Stem: URL] {
         try FileManager.default.createDirectory(at: cartella, withIntermediateDirectories: true)
-        let input = try AVAudioFile(forReading: url)
-        let formato = input.processingFormat
-        let totale = Double(input.length)
-        var uscite: [Stem: AVAudioFile] = [:]
-        var urls: [Stem: URL] = [:]
+        var (sx, dx) = try leggiStereo44k(url)
+        let n = sx.count
+        guard n > 0 else { throw ErroreSeparazione.audio("file vuoto") }
+
+        // Normalizzazione come in Demucs
+        var somma = 0.0, somma2 = 0.0
+        for i in 0..<n { let m = Double(sx[i] + dx[i]) / 2; somma += m; somma2 += m * m }
+        let media = Float(somma / Double(n))
+        let dev = Float(max(sqrt(max(somma2 / Double(n) - Double(media * media), 0)), 1e-8))
+        for i in 0..<n { sx[i] = (sx[i] - media) / dev; dx[i] = (dx[i] - media) / dev }
+
+        guard let murl = Bundle.main.url(forResource: "HTDemucs", withExtension: "mlmodelc") else {
+            throw ErroreSeparazione.modelloMancante
+        }
+        let cfg = MLModelConfiguration()
+        cfg.computeUnits = .all
+        let modello = try MLModel(contentsOf: murl, configuration: cfg)
+
+        let L = Self.L
+        let passo = L * 3 / 4
+        // Peso triangolare per sovrapporre i blocchi
+        var peso = [Float](repeating: 0, count: L)
+        for i in 0..<L { peso[i] = Float(min(i + 1, L - i)) }
+        var uscita = [[Float]](repeating: [Float](repeating: 0, count: n), count: 8)
+        var pesoTot = [Float](repeating: 0, count: n)
+
+        let input = try MLMultiArray(shape: [1, 2, NSNumber(value: L)], dataType: .float32)
+        let pIn = input.dataPointer.bindMemory(to: Float.self, capacity: 2 * L)
+        let blocchi = max(1, Int(ceil(Double(max(n - L, 0)) / Double(passo))) + 1)
+        var inizio = 0, fatti = 0
+        while true {
+            let quanti = min(L, n - inizio)
+            for i in 0..<(2 * L) { pIn[i] = 0 }
+            for i in 0..<quanti { pIn[i] = sx[inizio + i]; pIn[L + i] = dx[inizio + i] }
+
+            let ris = try modello.prediction(from: MLDictionaryFeatureProvider(dictionary: ["mix": input]))
+            guard let o = ris.featureValue(for: "stems")?.multiArrayValue else {
+                throw ErroreSeparazione.audio("uscita del modello mancante")
+            }
+            let st = o.strides.map { $0.intValue }
+            let leggi: (Int) -> Float
+            if o.dataType == .float16 {
+                let p = o.dataPointer.bindMemory(to: Float16.self, capacity: o.count)
+                leggi = { Float(p[$0]) }
+            } else {
+                let p = o.dataPointer.bindMemory(to: Float.self, capacity: o.count)
+                leggi = { p[$0] }
+            }
+            for s in 0..<4 {
+                for c in 0..<2 {
+                    let base = s * st[1] + c * st[2]
+                    let k = s * 2 + c
+                    uscita[k].withUnsafeMutableBufferPointer { u in
+                        for i in 0..<quanti { u[inizio + i] += leggi(base + i * st[3]) * peso[i] }
+                    }
+                }
+            }
+            for i in 0..<quanti { pesoTot[inizio + i] += peso[i] }
+
+            fatti += 1
+            progresso(min(0.97, Double(fatti) / Double(blocchi)))
+            await Task.yield()
+            if inizio + L >= n { break }
+            inizio += passo
+        }
+
+        // Scrittura WAV
         let base = url.deletingPathExtension().lastPathComponent
-        for s in Stem.allCases {
-            let u = cartella.appendingPathComponent("\(base) - \(s.nome).wav")
+        let formato = AVAudioFormat(standardFormatWithSampleRate: Self.sr, channels: 2)!
+        var urls: [Stem: URL] = [:]
+        for stem in Stem.allCases {
+            let u = cartella.appendingPathComponent("\(base) - \(stem.nome).wav")
             try? FileManager.default.removeItem(at: u)
             let settings: [String: Any] = [
-                AVFormatIDKey: kAudioFormatLinearPCM,
-                AVSampleRateKey: formato.sampleRate,
-                AVNumberOfChannelsKey: formato.channelCount,
-                AVLinearPCMBitDepthKey: 16,
-                AVLinearPCMIsFloatKey: false,
-                AVLinearPCMIsBigEndianKey: false
+                AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: Self.sr,
+                AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 16,
+                AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false
             ]
-            uscite[s] = try AVAudioFile(forWriting: u, settings: settings,
-                                        commonFormat: .pcmFormatFloat32, interleaved: false)
-            urls[s] = u
+            let f = try AVAudioFile(forWriting: u, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
+            let blocco = 65536
+            let buf = AVAudioPCMBuffer(pcmFormat: formato, frameCapacity: AVAudioFrameCount(blocco))!
+            var pos = 0
+            let k = stem.indiceModello * 2
+            while pos < n {
+                let q = min(blocco, n - pos)
+                let l = buf.floatChannelData![0], r = buf.floatChannelData![1]
+                for i in 0..<q {
+                    let w = max(pesoTot[pos + i], 1e-6)
+                    l[i] = uscita[k][pos + i] / w * dev + media
+                    r[i] = uscita[k + 1][pos + i] / w * dev + media
+                }
+                buf.frameLength = AVAudioFrameCount(q)
+                try f.write(from: buf)
+                pos += q
+            }
+            urls[stem] = u
         }
-        let blocco: AVAudioFrameCount = 65536
-        guard let buf = AVAudioPCMBuffer(pcmFormat: formato, frameCapacity: blocco) else { return urls }
-        while input.framePosition < input.length {
-            try input.read(into: buf, frameCount: blocco)
-            for s in Stem.allCases { try uscite[s]?.write(from: buf) }
-            progresso(Double(input.framePosition) / max(totale, 1))
-            await Task.yield()
-        }
+        progresso(1)
         return urls
+    }
+
+    /// Legge qualsiasi file audio e lo porta a 44,1 kHz stereo float.
+    private func leggiStereo44k(_ url: URL) throws -> ([Float], [Float]) {
+        let file = try AVAudioFile(forReading: url)
+        let inF = file.processingFormat
+        let ch = Int(inF.channelCount)
+        let outF = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Self.sr,
+                                 channels: inF.channelCount, interleaved: false)!
+        guard let conv = AVAudioConverter(from: inF, to: outF) else {
+            throw ErroreSeparazione.audio("formato non supportato")
+        }
+        var sx: [Float] = [], dx: [Float] = []
+        let stima = Int(Double(file.length) * Self.sr / inF.sampleRate) + 4096
+        sx.reserveCapacity(stima); dx.reserveCapacity(stima)
+        let inBuf = AVAudioPCMBuffer(pcmFormat: inF, frameCapacity: 32768)!
+        let outBuf = AVAudioPCMBuffer(pcmFormat: outF, frameCapacity: 40000)!
+        var fine = false
+        while true {
+            var errore: NSError?
+            let stato = conv.convert(to: outBuf, error: &errore) { _, stat in
+                if fine { stat.pointee = .endOfStream; return nil }
+                do {
+                    try file.read(into: inBuf)
+                } catch { fine = true; stat.pointee = .endOfStream; return nil }
+                if inBuf.frameLength == 0 { fine = true; stat.pointee = .endOfStream; return nil }
+                stat.pointee = .haveData
+                return inBuf
+            }
+            if let errore { throw errore }
+            let q = Int(outBuf.frameLength)
+            if q > 0 {
+                let a = outBuf.floatChannelData![0]
+                let b = outBuf.floatChannelData![ch > 1 ? 1 : 0]
+                sx.append(contentsOf: UnsafeBufferPointer(start: a, count: q))
+                dx.append(contentsOf: UnsafeBufferPointer(start: b, count: q))
+            }
+            if stato == .endOfStream || stato == .error || (fine && q == 0) { break }
+        }
+        return (sx, dx)
     }
 }

@@ -56,7 +56,7 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .disabled(progresso != nil)
 
-                Text("Versione di prova 0.1 – separazione segnaposto")
+                Text("Versione di prova 0.2 – motore Demucs offline")
                     .font(.caption2).foregroundStyle(.secondary)
             }
             .padding()
@@ -80,9 +80,11 @@ struct ContentView: View {
         do {
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             let cartella = docs.appendingPathComponent(titolo)
-            let r = try await Separator().separa(url: url, cartella: cartella) { p in
-                Task { @MainActor in progresso = p }
-            }
+            let r = try await Task.detached(priority: .userInitiated) {
+                try await Separator().separa(url: url, cartella: cartella) { p in
+                    Task { @MainActor in progresso = p }
+                }
+            }.value
             tracce = r
             try mixer.carica(r)
         } catch {

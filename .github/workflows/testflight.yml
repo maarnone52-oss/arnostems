@@ -6,10 +6,41 @@ on:
   workflow_dispatch:
 
 jobs:
+  modello:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache modello
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: HTDemucs.mlpackage
+          key: modello-${{ hashFiles('tools/converti_modello.py') }}
+      - uses: actions/setup-python@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.11"
+      - name: Converti Demucs in Core ML
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip install "numpy<2" torch==2.5.0 torchaudio==2.5.0 coremltools==8.3.0
+          pip install demucs==4.0.1
+          python tools/converti_modello.py HTDemucs.mlpackage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modello
+          path: HTDemucs.mlpackage
+
   build:
+    needs: modello
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: modello
+          path: App/HTDemucs.mlpackage
 
       - name: Prepara il progetto Xcode
         run: |
