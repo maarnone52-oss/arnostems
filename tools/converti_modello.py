@@ -109,7 +109,7 @@ mlmodel = ct.convert(
     inputs=[ct.TensorType(name="mix", shape=(1, 2, L), dtype=np.float32)],
     outputs=[ct.TensorType(name="stems", dtype=np.float32)],
     minimum_deployment_target=ct.target.iOS17,
-    compute_precision=ct.precision.FLOAT16,
+    compute_precision=ct.precision.FLOAT32,
     convert_to="mlprogram",
     skip_model_load=True,
 )

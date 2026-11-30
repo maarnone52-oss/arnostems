@@ -43,7 +43,7 @@ struct Separator {
             throw ErroreSeparazione.modelloMancante
         }
         let cfg = MLModelConfiguration()
-        cfg.computeUnits = .all
+        cfg.computeUnits = .cpuAndGPU
         let modello = try MLModel(contentsOf: murl, configuration: cfg)
 
         let L = Self.L
