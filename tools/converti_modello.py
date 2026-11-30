@@ -89,7 +89,7 @@ def my_magnitude(self, z):
 
 def my_mask(self, z, m):
     B, S, C, Fr, T = [int(v) for v in m.shape]
-    return m.view(B, S, -1, 2, Fr, T)
+    return m.reshape(B * S, -1, 2, Fr, T)  # max 5 dimensioni per Core ML
 
 H.spectro = my_spectro
 H.ispectro = my_ispectro
