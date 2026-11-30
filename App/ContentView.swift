@@ -63,7 +63,7 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .disabled(progresso != nil)
 
-                Text("Versione di prova 0.5 – Demucs 4/6 tracce")
+                Text("Versione di prova 0.6 – Demucs 4/6 tracce")
                     .font(.caption2).foregroundStyle(.secondary)
             }
             .padding()

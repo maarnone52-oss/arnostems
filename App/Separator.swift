@@ -17,8 +17,13 @@ enum Modalita: String, CaseIterable, Identifiable {
         case .alta: "4 tracce alta qualità (lenta)"
         }
     }
-    var file: String {
-        switch self { case .quattro: "HTDemucs"; case .sei: "HTDemucs6"; case .alta: "HTDemucsFT" }
+    /// Passaggi: (file del modello, quali uscite tenere). L'alta qualità usa 4 reti, una per traccia.
+    var passaggi: [(file: String, uscite: [Int])] {
+        switch self {
+        case .quattro: [("HTDemucs", [0, 1, 2, 3])]
+        case .sei: [("HTDemucs6", [0, 1, 2, 3, 4, 5])]
+        case .alta: (0..<4).map { ("HTDemucsFT\($0)", [$0]) }
+        }
     }
     /// Ordine delle tracce in uscita dal modello (drums, bass, other, vocals[, guitar, piano])
     var ordine: [Stem] {
@@ -56,14 +61,6 @@ struct Separator {
         let dev = Float(max(sqrt(max(somma2 / Double(n) - Double(media * media), 0)), 1e-8))
         for i in 0..<n { sx[i] = (sx[i] - media) / dev; dx[i] = (dx[i] - media) / dev }
 
-        guard let murl = Bundle.main.url(forResource: modalita.file, withExtension: "mlmodelc") else {
-            throw ErroreSeparazione.modelloMancante
-        }
-        let cfg = MLModelConfiguration()
-        cfg.computeUnits = .cpuAndGPU
-        var modello = try MLModel(contentsOf: murl, configuration: cfg)
-        var soloCPU = false
-
         let L = Self.L
         let passo = L * 3 / 4
         // Peso triangolare per sovrapporre i blocchi
@@ -76,52 +73,55 @@ struct Separator {
         let input = try MLMultiArray(shape: [1, 2, NSNumber(value: L)], dataType: .float32)
         let pIn = input.dataPointer.bindMemory(to: Float.self, capacity: 2 * L)
         let blocchi = max(1, Int(ceil(Double(max(n - L, 0)) / Double(passo))) + 1)
-        var inizio = 0, fatti = 0
-        while true {
-            let quanti = min(L, n - inizio)
-            for i in 0..<(2 * L) { pIn[i] = 0 }
-            for i in 0..<quanti { pIn[i] = sx[inizio + i]; pIn[L + i] = dx[inizio + i] }
+        let passaggi = modalita.passaggi
+        let totaleBlocchi = blocchi * passaggi.count
+        var fatti = 0
 
-            let dati = try MLDictionaryFeatureProvider(dictionary: ["mix": input])
-            let ris: MLFeatureProvider
-            do {
-                ris = try await modello.prediction(from: dati)
-            } catch where !soloCPU {
-                // Il chip grafico non ce la fa: si passa al processore principale
-                let c2 = MLModelConfiguration()
-                c2.computeUnits = .cpuOnly
-                modello = try MLModel(contentsOf: murl, configuration: c2)
-                soloCPU = true
-                ris = try await modello.prediction(from: dati)
+        for (np, pass) in passaggi.enumerated() {
+            guard let murl = Bundle.main.url(forResource: pass.file, withExtension: "mlmodelc") else {
+                throw ErroreSeparazione.modelloMancante
             }
-            guard let o = ris.featureValue(for: "stems")?.multiArrayValue else {
-                throw ErroreSeparazione.audio("uscita del modello mancante")
-            }
-            let st = o.strides.map { $0.intValue }
-            let leggi: (Int) -> Float
-            if o.dataType == .float16 {
-                let p = o.dataPointer.bindMemory(to: Float16.self, capacity: o.count)
-                leggi = { Float(p[$0]) }
-            } else {
-                let p = o.dataPointer.bindMemory(to: Float.self, capacity: o.count)
-                leggi = { p[$0] }
-            }
-            for s in 0..<S {
-                for c in 0..<2 {
-                    let base = s * st[1] + c * st[2]
-                    let k = s * 2 + c
-                    uscita[k].withUnsafeMutableBufferPointer { u in
-                        for i in 0..<quanti { u[inizio + i] += leggi(base + i * st[3]) * peso[i] }
+            let cfg = MLModelConfiguration()
+            cfg.computeUnits = .cpuOnly
+            let modello = try MLModel(contentsOf: murl, configuration: cfg)
+
+            var inizio = 0
+            while true {
+                let quanti = min(L, n - inizio)
+                for i in 0..<(2 * L) { pIn[i] = 0 }
+                for i in 0..<quanti { pIn[i] = sx[inizio + i]; pIn[L + i] = dx[inizio + i] }
+
+                let dati = try MLDictionaryFeatureProvider(dictionary: ["mix": input])
+                let ris = try await modello.prediction(from: dati)
+                guard let o = ris.featureValue(for: "stems")?.multiArrayValue else {
+                    throw ErroreSeparazione.audio("uscita del modello mancante")
+                }
+                let st = o.strides.map { $0.intValue }
+                let leggi: (Int) -> Float
+                if o.dataType == .float16 {
+                    let p = o.dataPointer.bindMemory(to: Float16.self, capacity: o.count)
+                    leggi = { Float(p[$0]) }
+                } else {
+                    let p = o.dataPointer.bindMemory(to: Float.self, capacity: o.count)
+                    leggi = { p[$0] }
+                }
+                for s in pass.uscite {
+                    for c in 0..<2 {
+                        let base = s * st[1] + c * st[2]
+                        let k = s * 2 + c
+                        uscita[k].withUnsafeMutableBufferPointer { u in
+                            for i in 0..<quanti { u[inizio + i] += leggi(base + i * st[3]) * peso[i] }
+                        }
                     }
                 }
-            }
-            for i in 0..<quanti { pesoTot[inizio + i] += peso[i] }
+                if np == 0 { for i in 0..<quanti { pesoTot[inizio + i] += peso[i] } }
 
-            fatti += 1
-            progresso(min(0.97, Double(fatti) / Double(blocchi)))
-            await Task.yield()
-            if inizio + L >= n { break }
-            inizio += passo
+                fatti += 1
+                progresso(min(0.97, Double(fatti) / Double(totaleBlocchi)))
+                await Task.yield()
+                if inizio + L >= n { break }
+                inizio += passo
+            }
         }
 
         // Scrittura WAV

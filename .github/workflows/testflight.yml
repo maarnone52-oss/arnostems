@@ -15,7 +15,10 @@ jobs:
         include:
           - { nome: htdemucs, file: HTDemucs, quant: "" }
           - { nome: htdemucs_6s, file: HTDemucs6, quant: "" }
-          - { nome: htdemucs_ft, file: HTDemucsFT, quant: int8 }
+          - { nome: "htdemucs_ft:0", file: HTDemucsFT0, quant: int8 }
+          - { nome: "htdemucs_ft:1", file: HTDemucsFT1, quant: int8 }
+          - { nome: "htdemucs_ft:2", file: HTDemucsFT2, quant: int8 }
+          - { nome: "htdemucs_ft:3", file: HTDemucsFT3, quant: int8 }
     steps:
       - uses: actions/checkout@v4
       - name: Cache modello
@@ -23,7 +26,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ matrix.file }}.mlpackage
-          key: modello-${{ matrix.nome }}-${{ matrix.quant }}-${{ hashFiles('tools/converti_modello.py') }}
+          key: modello-${{ matrix.file }}-${{ matrix.quant }}-${{ hashFiles('tools/converti_modello.py') }}
       - uses: actions/setup-python@v5
         if: steps.cache.outputs.cache-hit != 'true'
         with:
@@ -58,8 +61,20 @@ jobs:
           path: App/HTDemucs6.mlpackage
       - uses: actions/download-artifact@v4
         with:
-          name: HTDemucsFT
-          path: App/HTDemucsFT.mlpackage
+          name: HTDemucsFT0
+          path: App/HTDemucsFT0.mlpackage
+      - uses: actions/download-artifact@v4
+        with:
+          name: HTDemucsFT1
+          path: App/HTDemucsFT1.mlpackage
+      - uses: actions/download-artifact@v4
+        with:
+          name: HTDemucsFT2
+          path: App/HTDemucsFT2.mlpackage
+      - uses: actions/download-artifact@v4
+        with:
+          name: HTDemucsFT3
+          path: App/HTDemucsFT3.mlpackage
 
       - name: Prepara il progetto Xcode
         run: |

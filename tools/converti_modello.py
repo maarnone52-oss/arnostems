@@ -18,9 +18,15 @@ NOME = sys.argv[1]            # htdemucs | htdemucs_6s | htdemucs_ft
 OUT = sys.argv[2]
 QUANT = len(sys.argv) > 3 and sys.argv[3] == "int8"
 
+SOLO = None
+if ":" in NOME:
+    NOME, SOLO = NOME.split(":")[0], int(NOME.split(":")[1])
 bag = get_model(NOME)
 reti = list(bag.models) if hasattr(bag, "models") else [bag]
 pesi = getattr(bag, "weights", None) or [[1.0] * len(reti[0].sources) for _ in reti]
+if SOLO is not None:  # una sola rete dell'insieme (per risparmiare memoria sull'iPhone)
+    reti = [reti[SOLO]]
+    pesi = [[1.0] * len(reti[0].sources)]
 for r in reti:
     r.eval()
 model = reti[0]
