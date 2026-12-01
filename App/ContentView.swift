@@ -119,7 +119,7 @@ struct ContentView: View {
                     .foregroundStyle(fondo)
             }
             .buttonStyle(.plain)
-            Text("Versione di prova 0.9 – band completa").font(.caption2).foregroundStyle(testo2)
+            Text("Versione 1.0").font(.caption2).foregroundStyle(testo2)
         }
     }
 
@@ -127,31 +127,27 @@ struct ContentView: View {
         let attiva = mixer.attiva(s)
         let vol = mixer.volumi[s] ?? 1
         return HStack(spacing: 8) {
-            if !s.animazioni.isEmpty {
-                HStack(spacing: s.animazioni.count > 1 ? -22 : 0) {
-                    ForEach(s.animazioni, id: \.self) { a in
-                        Animazione(nome: a, suona: mixer.inRiproduzione, attiva: attiva)
-                            .frame(width: s == .altro ? 104 : (s.animazioni.count > 1 ? 66 : 76), height: 76)
-                    }
+            Animazione(nome: s.animazione, fasci: s.fasci, suona: mixer.inRiproduzione, attiva: attiva)
+                .frame(width: 112, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+            VStack(spacing: 4) {
+                HStack(spacing: 6) {
+                    Circle().fill(s.colore).frame(width: 9, height: 9)
+                    Text(s.nome).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 2)
+                    Text(db(vol)).font(.system(size: 11)).foregroundStyle(testo2)
+                    bottone("M", acceso: mixer.muti.contains(s), colore: Stem.batteria.colore) { mixer.cambiaMuto(s) }
+                    bottone("S", acceso: mixer.solo.contains(s), colore: Color(red: 1, green: 0.83, blue: 0.23)) { mixer.cambiaSolo(s) }
                 }
-            }
-            VStack(spacing: 6) {
-            HStack(spacing: 8) {
-                Circle().fill(s.colore).frame(width: 10, height: 10)
-                Text(s.nome).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 2)
-                Text(db(vol)).font(.system(size: 12)).foregroundStyle(testo2)
-                bottone("M", acceso: mixer.muti.contains(s), colore: Stem.batteria.colore) { mixer.cambiaMuto(s) }
-                bottone("S", acceso: mixer.solo.contains(s), colore: Color(red: 1, green: 0.83, blue: 0.23)) { mixer.cambiaSolo(s) }
-            }
-            onda(mixer.picchi[s] ?? [], colore: s.colore).opacity(attiva ? 1 : 0.25)
-            Slider(value: Binding(get: { Double(vol) },
-                                  set: { mixer.volumi[s] = Float($0); mixer.aggiornaVolumi() }), in: 0...1)
-                .tint(s.colore)
-                .frame(height: 28)
+                onda(mixer.picchi[s] ?? [], colore: s.colore).opacity(attiva ? 1 : 0.25)
+                Slider(value: Binding(get: { Double(vol) },
+                                      set: { mixer.volumi[s] = Float($0); mixer.aggiornaVolumi() }), in: 0...1)
+                    .tint(s.colore)
+                    .frame(height: 22)
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
+        .padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 10))
+        .frame(height: 86)
         .background(scheda, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(bordo))
     }
@@ -159,7 +155,7 @@ struct ContentView: View {
     private func bottone(_ t: String, acceso: Bool, colore: Color, azione: @escaping () -> Void) -> some View {
         Button(action: azione) {
             Text(t).font(.system(size: 13, weight: .bold))
-                .frame(width: 38, height: 30)
+                .frame(width: 34, height: 28)
                 .background(acceso ? colore : tasto, in: RoundedRectangle(cornerRadius: 8))
                 .foregroundStyle(acceso ? fondo : Color(white: 0.95))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(white: 0.24)))
@@ -182,7 +178,7 @@ struct ContentView: View {
             }
             .frame(maxHeight: .infinity)
         }
-        .frame(height: 22)
+        .frame(height: 18)
     }
 
     private var trasporto: some View {

@@ -1,4 +1,4 @@
-<svg viewBox="20 0 420 330" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="20 0 360 330" xmlns="http://www.w3.org/2000/svg">
 <style>
 .k{fill:#000}
 .w{fill:#000;stroke:#fff;stroke-width:2}
@@ -42,7 +42,7 @@
 <ellipse class="k" cx="102" cy="116" rx="7" ry="6" stroke="#fff" stroke-width="1.5"/>
 </g>
 </g></g></g>
-<g transform="translate(-40 0)"><g class="a2"><g class="bo">
+<g transform="translate(-50 0)"><g class="a2"><g class="bo">
 <path class="l" d="M202 190 L196 250 L194 302" stroke-width="14"/>
 <path class="l" d="M220 190 L226 250 L230 302" stroke-width="14"/>
 <path class="k" d="M182 298 L202 298 L204 310 L178 310 Z"/><path class="k" d="M224 298 L244 298 L248 310 L222 310 Z"/>
@@ -59,7 +59,7 @@
 <ellipse class="k" cx="248" cy="68" rx="6" ry="6" stroke="#fff" stroke-width="1.5"/>
 </g>
 </g></g></g>
-<g transform="translate(-74 0)"><g class="a3"><g class="bo">
+<g transform="translate(-100 0)"><g class="a3"><g class="bo">
 <path class="l" d="M344 236 L340 270 L338 300" stroke-width="10"/>
 <path class="l" d="M358 236 L362 270 L364 300" stroke-width="10"/>
 <path class="k" d="M330 296 L344 296 L350 308 L336 310 L334 316 L330 316 Z"/><path class="k" d="M358 296 L372 296 L378 308 L364 310 L362 316 L358 316 Z"/>
@@ -82,7 +82,7 @@
 <line class="l" x1="350" y1="124" x2="420" y2="94" stroke-width="2.5"/>
 </g>
 </g></g></g>
-<g transform="translate(-94 0)">
+<g transform="translate(-150 0)">
 <path class="w" d="M462 204 L518 204 L518 212 L462 212 Z"/>
 <line class="l" x1="466" y1="212" x2="464" y2="304" stroke-width="3"/>
 <line class="l" x1="514" y1="212" x2="516" y2="304" stroke-width="3"/>

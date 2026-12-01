@@ -1,0 +1,119 @@
+<svg viewBox="60 0 470 340" xmlns="http://www.w3.org/2000/svg">
+<svg x="0" y="0" width="380" height="340" viewBox="0 0 380 340">
+<style>
+.xk{fill:#000}
+.xw{fill:#000;stroke:#fff;stroke-width:2}
+.xl{fill:none;stroke:#000;stroke-linecap:round;stroke-linejoin:round}
+@keyframes xda{0%,100%{transform:translateX(-9px) rotate(-3deg)}50%{transform:translateX(9px) rotate(3deg)}}
+@keyframes xbo{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+@keyframes xl1{0%,100%{transform:scaleY(.9)}50%{transform:scaleY(1)}}
+@keyframes xl2{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.9)}}
+@keyframes xms{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}}
+@keyframes xar{0%,100%{transform:rotate(25deg)}25%{transform:rotate(-40deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-55deg)}}
+@keyframes xhe{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(7deg)}}
+@keyframes xnd{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@keyframes xs1{0%,100%{transform:rotate(10deg) skewX(6deg)}50%{transform:rotate(-12deg) skewX(-8deg)}}
+@keyframes xs2{0%,100%{transform:rotate(12deg) skewX(8deg)}50%{transform:rotate(-10deg) skewX(-6deg)}}
+@keyframes xs3{0%,100%{transform:rotate(4deg)}35%{transform:rotate(-12deg) skewX(-6deg)}70%{transform:rotate(10deg) skewX(6deg)}}
+.xda{transform-origin:192px 330px;animation:xda 2.4s infinite ease-in-out}
+.xbo{animation:xbo .6s infinite ease-in-out}
+.xl1{transform-origin:0 328px;animation:xl1 1.2s infinite ease-in-out}
+.xl2{transform-origin:0 328px;animation:xl2 1.2s infinite ease-in-out}
+.xms{transform-origin:262px 322px;animation:xms 2.4s infinite ease-in-out}
+.xar{transform-origin:160px 122px;animation:xar 1.2s infinite ease-in-out}
+.xhe{transform-origin:192px 108px;animation:xhe 2.4s infinite ease-in-out}
+.xnd{animation:xnd .6s infinite ease-in-out}
+.xs1{transform-origin:178px 62px;animation:xs1 2.4s infinite ease-in-out .15s}
+.xs2{transform-origin:206px 62px;animation:xs2 2.4s infinite ease-in-out .2s}
+.xs3{transform-origin:192px 56px;animation:xs3 1.2s infinite ease-in-out}
+</style>
+<g class="xda">
+<g class="xl1"><path class="xl" d="M178 218 L166 270 L160 316" stroke-width="20"/><path class="xk" d="M142 312 L172 312 L174 326 L134 326 C132 318 136 312 142 312 Z"/></g>
+<g class="xl2"><path class="xl" d="M206 218 L220 268 L228 314" stroke-width="20"/><path class="xk" d="M218 310 L250 312 C258 316 258 326 252 326 L216 326 Z"/></g>
+<g class="xbo">
+<g class="xk">
+<path d="M154 112 C166 100 182 98 194 100 C210 98 224 104 232 116 C240 140 236 180 228 224 L160 224 C150 180 146 140 154 112 Z"/>
+<g class="xhe"><g class="xnd">
+<g class="xs3"><path d="M174 58 C168 80 170 104 176 120 L182 112 L186 124 L192 112 L198 124 L202 112 L208 120 C214 104 216 80 210 58 Z"/></g>
+<g class="xs1"><path d="M178 58 C162 66 156 86 154 104 C153 112 150 118 146 122 L156 120 L156 128 L162 118 L166 126 L168 112 C170 96 174 82 184 72 Z"/></g>
+<g class="xs2"><path d="M206 58 C222 66 228 86 230 104 C231 112 234 118 238 122 L228 120 L228 128 L222 118 L218 126 L216 112 C214 96 210 82 200 72 Z"/></g>
+<path d="M192 52 C178 52 172 64 174 78 C175 88 180 98 186 104 L186 112 L200 112 L200 104 C206 98 210 88 210 78 C212 64 206 52 192 52 Z"/>
+<path d="M172 76 C168 52 182 42 194 43 C210 44 218 56 212 78 C208 66 200 60 192 60 C184 62 178 66 172 76 Z"/>
+<path d="M186 56 C176 60 170 72 168 86 L176 76 Z"/>
+<path d="M198 56 C208 60 214 72 216 86 L208 76 Z"/>
+</g></g>
+</g>
+<g class="xar"><path class="xl" d="M160 122 C146 140 136 156 126 166" stroke-width="15"/><path class="xl" d="M126 166 L112 150" stroke-width="11"/><ellipse class="xk" cx="109" cy="146" rx="8" ry="7"/></g>
+<path class="xl" d="M228 122 C244 134 252 146 252 158" stroke-width="15"/>
+</g>
+</g>
+<g class="xms">
+<g stroke="#fff" stroke-width="7" stroke-linecap="round"><line x1="262" y1="316" x2="244" y2="104"/></g>
+<line class="xl" x1="262" y1="316" x2="244" y2="104" stroke-width="4"/>
+<path class="xl" d="M262 314 L240 330 M262 314 L284 330 M262 314 L264 332" stroke-width="3"/>
+<path class="xw" d="M246 108 L230 96 L224 104 L240 114 Z"/>
+<ellipse class="xw" cx="221" cy="97" rx="9" ry="7" transform="rotate(-35 221 97)"/>
+<path class="xl" d="M252 158 L250 168" stroke-width="11"/>
+<ellipse class="xk" cx="250" cy="172" rx="8" ry="9" stroke="#fff" stroke-width="1.5"/>
+</g>
+</svg>
+<svg x="190" y="0" width="380" height="340" viewBox="0 0 380 340">
+<style>
+.zk{fill:#000}
+.zw{fill:#000;stroke:#fff;stroke-width:2}
+.zl{fill:none;stroke:#000;stroke-linecap:round;stroke-linejoin:round}
+@keyframes zda{0%,100%{transform:translateX(-12px) rotate(-3deg)}50%{transform:translateX(12px) rotate(3deg)}}
+@keyframes ztu{0%,50%,100%{transform:scaleX(1) skewY(0deg)}25%{transform:scaleX(.78) skewY(-5deg)}75%{transform:scaleX(.78) skewY(5deg)}}
+@keyframes zbo{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+@keyframes zl1{0%,100%{transform:rotate(14deg) scaleY(.86)}25%{transform:rotate(4deg) scaleY(1)}50%{transform:rotate(-6deg) scaleY(1)}75%{transform:rotate(2deg) scaleY(.92)}}
+@keyframes zl2{0%,100%{transform:rotate(6deg) scaleY(1)}25%{transform:rotate(-2deg) scaleY(.92)}50%{transform:rotate(-14deg) scaleY(.86)}75%{transform:rotate(-4deg) scaleY(1)}}
+@keyframes zsk{0%,100%{transform:skewX(5deg)}50%{transform:skewX(-5deg)}}
+@keyframes zms{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}}
+@keyframes zhe{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(7deg)}}
+@keyframes znd{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@keyframes zaf{0%,100%{transform:scale(1.04,.97)}50%{transform:scale(.98,1.03)}}
+@keyframes zcb{0%,100%{transform:skewX(8deg)}50%{transform:skewX(-8deg)}}
+.zda{transform-origin:192px 330px;animation:zda 2.4s infinite ease-in-out}
+.ztu{transform-origin:192px 200px;animation:ztu 2.4s infinite ease-in-out}
+.zbo{animation:zbo .6s infinite ease-in-out}
+.zl1{transform-origin:184px 226px;animation:zl1 1.2s infinite ease-in-out}
+.zl2{transform-origin:201px 226px;animation:zl2 1.2s infinite ease-in-out}
+.zsk{transform-origin:192px 198px;animation:zsk 1.2s infinite ease-in-out .1s}
+.zms{transform-origin:270px 322px;animation:zms 2.4s infinite ease-in-out}
+.zhe{transform-origin:192px 108px;animation:zhe 2.4s infinite ease-in-out}
+.znd{animation:znd .6s infinite ease-in-out}
+.zaf{transform-origin:192px 96px;animation:zaf .6s infinite ease-in-out .08s}
+.zcb{transform-origin:150px 330px;animation:zcb 2.4s infinite ease-in-out .3s}
+</style>
+<g class="zcb"><path class="zl" d="M168 112 C150 150 128 190 132 240 C136 290 110 316 72 330" stroke-width="2.5"/></g>
+<g class="zda"><g class="ztu">
+<g class="zl1"><path class="zl" d="M184 226 L177 276 L172 314" stroke-width="12"/><path class="zk" d="M164 310 L180 310 L186 322 L170 326 L168 334 L164 334 Z"/></g>
+<g class="zl2"><path class="zl" d="M201 226 L212 276 L218 312" stroke-width="12"/><path class="zk" d="M212 308 L226 308 L234 320 L220 324 L218 334 L214 334 Z"/></g>
+<g class="zbo">
+<g class="zk">
+<g class="zsk"><path d="M170 196 L214 196 C220 206 224 220 222 236 L164 236 C162 220 164 206 170 196 Z"/></g>
+<path d="M160 112 C170 102 184 100 194 102 C206 100 218 104 226 114 C232 132 226 152 216 170 C212 180 212 190 214 200 L170 200 C172 190 172 180 168 170 C158 152 154 132 160 112 Z"/>
+<g class="zhe"><g class="znd">
+<g class="zaf"><circle cx="192" cy="70" r="38"/><circle cx="230.0" cy="70.0" r="11"/><circle cx="227.7" cy="82.3" r="9"/><circle cx="156.3" cy="82.3" r="11"/><circle cx="154.0" cy="70.0" r="9"/><circle cx="156.3" cy="57.7" r="11"/><circle cx="162.9" cy="46.8" r="9"/><circle cx="173.0" cy="38.7" r="11"/><circle cx="185.4" cy="34.4" r="9"/><circle cx="198.6" cy="34.4" r="11"/><circle cx="211.0" cy="38.7" r="9"/><circle cx="221.1" cy="46.8" r="11"/><circle cx="227.7" cy="57.7" r="9"/><circle cx="168" cy="94" r="9"/><circle cx="216" cy="94" r="9"/></g>
+<path d="M192 54 C179 54 174 66 176 79 C177 88 181 97 186 102 L187 110 L198 110 L199 102 C204 97 208 88 208 79 C210 66 205 54 192 54 Z"/>
+<circle cx="177" cy="92" r="3" fill="#fff"/><circle cx="177" cy="98" r="2" fill="#fff"/>
+</g></g>
+</g>
+<path class="zl" d="M166 120 C150 136 146 152 152 164" stroke-width="12"/>
+<path class="zl" d="M152 164 L170 116" stroke-width="9"/>
+<ellipse class="zk" cx="172" cy="112" rx="7" ry="8" stroke="#fff" stroke-width="1.5"/>
+<path class="zw" d="M168 116 L178 96 L184 98 L176 120 Z"/>
+<ellipse class="zw" cx="182" cy="94" rx="6" ry="7" transform="rotate(25 182 94)"/>
+<path class="zl" d="M220 120 C238 134 246 146 248 158" stroke-width="12"/>
+</g>
+</g></g>
+<g class="zms">
+<g stroke="#fff" stroke-width="7" stroke-linecap="round"><line x1="270" y1="316" x2="254" y2="104"/></g>
+<line class="zl" x1="270" y1="316" x2="254" y2="104" stroke-width="4"/>
+<path class="zl" d="M270 314 L248 330 M270 314 L292 330 M270 314 L272 332" stroke-width="3"/>
+<path class="zl" d="M256 108 L242 100 L240 106 M242 100 L236 96" stroke-width="3"/>
+<path class="zl" d="M248 158 L256 168" stroke-width="9"/>
+<ellipse class="zk" cx="258" cy="172" rx="7" ry="8" stroke="#fff" stroke-width="1.5"/>
+</g>
+</svg>
+</svg>
