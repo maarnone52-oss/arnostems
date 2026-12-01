@@ -1,6 +1,25 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+extension Stem {
+    var colore: Color {
+        switch self {
+        case .voce: Color(red: 1.0, green: 0.42, blue: 0.42)
+        case .batteria: Color(red: 1.0, green: 0.66, blue: 0.30)
+        case .basso: Color(red: 0.30, green: 0.67, blue: 0.97)
+        case .chitarra: Color(red: 0.41, green: 0.86, blue: 0.49)
+        case .piano: Color(red: 0.69, green: 0.59, blue: 0.99)
+        case .altro: Color(red: 0.68, green: 0.71, blue: 0.74)
+        }
+    }
+}
+
+private let fondo = Color(red: 0.067, green: 0.071, blue: 0.078)
+private let scheda = Color(red: 0.102, green: 0.106, blue: 0.118)
+private let bordo = Color(red: 0.173, green: 0.180, blue: 0.200)
+private let tasto = Color(red: 0.149, green: 0.157, blue: 0.173)
+private let testo2 = Color(red: 0.66, green: 0.67, blue: 0.70)
+
 struct ContentView: View {
     @StateObject private var mixer = Mixer()
     @State private var scegli = false
@@ -9,72 +28,211 @@ struct ContentView: View {
     @State private var titolo = "Nessun brano"
     @State private var errore: String?
     @State private var modalita: Modalita = .quattro
+    @State private var trascina: Double?
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 16) {
-                Text(titolo).font(.headline).lineLimit(2).multilineTextAlignment(.center)
+        ZStack {
+            fondo.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("ARNOSTEMS").font(.system(size: 28, weight: .bold))
+                    Spacer()
+                    if !tracce.isEmpty {
+                        Button { mixer.ferma(); tracce = [:]; titolo = "Nessun brano" } label: {
+                            Image(systemName: "plus").font(.system(size: 18, weight: .semibold))
+                                .frame(width: 44, height: 44)
+                                .background(scheda, in: RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(bordo))
+                        }
+                        .accessibilityLabel("Nuovo brano")
+                        .disabled(progresso != nil)
+                    }
+                }
+                Text(sottotitolo).font(.system(size: 15)).foregroundStyle(testo2).lineLimit(1)
 
                 if let p = progresso {
-                    ProgressView(value: p) { Text("Separazione in corso… \(Int(p * 100))%") }
-                }
-
-                if !tracce.isEmpty {
-                    ForEach(Stem.allCases.filter { tracce[$0] != nil }) { s in
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(s.nome).font(.subheadline.bold())
-                                Spacer()
-                                Button(mixer.muti.contains(s) ? "Muto" : "Attivo") {
-                                    if mixer.muti.contains(s) { mixer.muti.remove(s) } else { mixer.muti.insert(s) }
-                                    mixer.aggiornaVolumi()
-                                }
-                                .buttonStyle(.bordered)
-                                .tint(mixer.muti.contains(s) ? .red : .green)
-                            }
-                            Slider(value: Binding(get: { Double(mixer.volumi[s] ?? 1) },
-                                                  set: { mixer.volumi[s] = Float($0); mixer.aggiornaVolumi() }),
-                                   in: 0...1)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Separazione in corso").font(.system(size: 15, weight: .semibold))
+                            Spacer()
+                            Text("\(Int(p * 100))%").foregroundStyle(testo2)
                         }
-                        .padding(10)
-                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        ProgressView(value: p).tint(Stem.basso.colore)
                     }
+                    .padding(14)
+                    .background(scheda, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(bordo))
+                }
 
-                    Button(mixer.inRiproduzione ? "Stop" : "Play") { mixer.playPausa() }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
-
-                    ShareLink(items: Stem.allCases.compactMap { tracce[$0] }) {
-                        Label("Esporta le tracce (WAV)", systemImage: "square.and.arrow.up")
+                if tracce.isEmpty {
+                    Spacer()
+                    if progresso == nil { sceltaModalita }
+                } else {
+                    ScrollView {
+                        VStack(spacing: 8) {
+                            ForEach(Stem.allCases.filter { tracce[$0] != nil }) { s in rigaTraccia(s) }
+                        }
                     }
+                    trasporto
                 }
-
-                Spacer()
-
-                Picker("Modalità", selection: $modalita) {
-                    ForEach(Modalita.allCases) { Text($0.nome).tag($0) }
-                }
-                .pickerStyle(.menu)
-                .disabled(progresso != nil)
-
-                Button { scegli = true } label: {
-                    Label("Scegli un brano", systemImage: "music.note")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(progresso != nil)
-
-                Text("Versione di prova 0.6 – Demucs 4/6 tracce")
-                    .font(.caption2).foregroundStyle(.secondary)
             }
-            .padding()
-            .navigationTitle("ARNOSTEMS")
-            .fileImporter(isPresented: $scegli, allowedContentTypes: [.audio]) { r in
-                if case .success(let url) = r { Task { await separa(url) } }
-            }
-            .alert("Errore", isPresented: Binding(get: { errore != nil }, set: { if !$0 { errore = nil } })) {
-                Button("OK") {}
-            } message: { Text(errore ?? "") }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 8)
+            .foregroundStyle(Color(white: 0.95))
         }
+        .preferredColorScheme(.dark)
+        .fileImporter(isPresented: $scegli, allowedContentTypes: [.audio]) { r in
+            if case .success(let url) = r { Task { await separa(url) } }
+        }
+        .alert("Errore", isPresented: Binding(get: { errore != nil }, set: { if !$0 { errore = nil } })) {
+            Button("OK") {}
+        } message: { Text(errore ?? "") }
+    }
+
+    private var sottotitolo: String {
+        if tracce.isEmpty { return titolo == "Nessun brano" ? "Scegli un brano da separare" : titolo }
+        return "\(titolo) · \(tracce.count) tracce · \(tempo(mixer.durata))"
+    }
+
+    private var sceltaModalita: some View {
+        VStack(spacing: 10) {
+            ForEach(Modalita.allCases) { m in
+                Button { modalita = m } label: {
+                    HStack {
+                        Text(m.nome).font(.system(size: 16, weight: .semibold))
+                        Spacer()
+                        if modalita == m { Image(systemName: "checkmark.circle.fill").foregroundStyle(Stem.basso.colore) }
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(modalita == m ? Stem.basso.colore.opacity(0.15) : scheda, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(modalita == m ? Stem.basso.colore : bordo, lineWidth: modalita == m ? 2 : 1))
+                }
+                .buttonStyle(.plain)
+            }
+            Button { scegli = true } label: {
+                Label("Scegli un brano", systemImage: "music.note")
+                    .font(.system(size: 17, weight: .bold))
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(Color(white: 0.95), in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(fondo)
+            }
+            .buttonStyle(.plain)
+            Text("Versione di prova 0.7 – mixer studio").font(.caption2).foregroundStyle(testo2)
+        }
+    }
+
+    private func rigaTraccia(_ s: Stem) -> some View {
+        let attiva = mixer.attiva(s)
+        let vol = mixer.volumi[s] ?? 1
+        return VStack(spacing: 6) {
+            HStack(spacing: 10) {
+                Circle().fill(s.colore).frame(width: 10, height: 10)
+                Text(s.nome).font(.system(size: 15, weight: .semibold))
+                Spacer()
+                Text(db(vol)).font(.system(size: 12)).foregroundStyle(testo2)
+                bottone("M", acceso: mixer.muti.contains(s), colore: Stem.batteria.colore) { mixer.cambiaMuto(s) }
+                bottone("S", acceso: mixer.solo.contains(s), colore: Color(red: 1, green: 0.83, blue: 0.23)) { mixer.cambiaSolo(s) }
+            }
+            onda(mixer.picchi[s] ?? [], colore: s.colore).opacity(attiva ? 1 : 0.25)
+            Slider(value: Binding(get: { Double(vol) },
+                                  set: { mixer.volumi[s] = Float($0); mixer.aggiornaVolumi() }), in: 0...1)
+                .tint(s.colore)
+                .frame(height: 28)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(scheda, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(bordo))
+    }
+
+    private func bottone(_ t: String, acceso: Bool, colore: Color, azione: @escaping () -> Void) -> some View {
+        Button(action: azione) {
+            Text(t).font(.system(size: 13, weight: .bold))
+                .frame(width: 44, height: 30)
+                .background(acceso ? colore : tasto, in: RoundedRectangle(cornerRadius: 8))
+                .foregroundStyle(acceso ? fondo : Color(white: 0.95))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(white: 0.24)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func onda(_ p: [Float], colore: Color) -> some View {
+        GeometryReader { g in
+            let barre = max(p.count, 1)
+            let w = g.size.width / CGFloat(barre)
+            let avanz = mixer.durata > 0 ? mixer.posizione / mixer.durata : 0
+            HStack(alignment: .center, spacing: 0) {
+                ForEach(0..<p.count, id: \.self) { i in
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(colore.opacity(Double(i) / Double(barre) <= avanz ? 1 : 0.55))
+                        .frame(width: max(w - 2, 1), height: max(2, CGFloat(p[i]) * g.size.height))
+                        .frame(width: w)
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(height: 22)
+    }
+
+    private var trasporto: some View {
+        VStack(spacing: 8) {
+            Slider(value: Binding(get: { trascina ?? mixer.posizione },
+                                  set: { trascina = $0 }),
+                   in: 0...max(mixer.durata, 0.1),
+                   onEditingChanged: { inizio in
+                       if !inizio, let t = trascina { mixer.vai(a: t); trascina = nil }
+                   })
+                .tint(Color(white: 0.95))
+            HStack {
+                Text(tempo(trascina ?? mixer.posizione))
+                Spacer()
+                Text(tempo(mixer.durata))
+            }
+            .font(.system(size: 12)).foregroundStyle(testo2)
+            HStack(spacing: 20) {
+                tondo("gobackward.10", 44) { mixer.indietro() }.accessibilityLabel("Indietro 10 secondi")
+                Button { mixer.playPausa() } label: {
+                    Image(systemName: mixer.inRiproduzione ? "pause.fill" : "play.fill")
+                        .font(.system(size: 22, weight: .bold))
+                        .frame(width: 60, height: 60)
+                        .background(Color(white: 0.95), in: Circle())
+                        .foregroundStyle(fondo)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(mixer.inRiproduzione ? "Pausa" : "Play")
+                ShareLink(items: Stem.allCases.compactMap { tracce[$0] }) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 44, height: 44)
+                        .background(tasto, in: Circle())
+                }
+                .accessibilityLabel("Esporta le tracce")
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(scheda, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(bordo))
+    }
+
+    private func tondo(_ icona: String, _ d: CGFloat, azione: @escaping () -> Void) -> some View {
+        Button(action: azione) {
+            Image(systemName: icona).font(.system(size: 17, weight: .semibold))
+                .frame(width: d, height: d)
+                .background(tasto, in: Circle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func tempo(_ s: Double) -> String {
+        let t = Int(max(0, s))
+        return String(format: "%d:%02d", t / 60, t % 60)
+    }
+
+    private func db(_ v: Float) -> String {
+        if v < 0.001 { return "-∞ dB" }
+        let d = 20 * log10(v)
+        return d > -0.5 ? "0 dB" : String(format: "%.0f dB", d)
     }
 
     private func separa(_ url: URL) async {
@@ -93,8 +251,8 @@ struct ContentView: View {
                     Task { @MainActor in progresso = p }
                 }
             }.value
-            tracce = r
             try mixer.carica(r)
+            tracce = r
         } catch {
             errore = error.localizedDescription
         }
