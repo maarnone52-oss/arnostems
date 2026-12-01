@@ -10,7 +10,7 @@ extension Stem {
         case .chitarra: ["chitarra"]
         case .piano: ["piano"]
         case .voce: ["voce1", "voce2"]
-        case .altro: []
+        case .altro: ["altro"]
         }
     }
 }

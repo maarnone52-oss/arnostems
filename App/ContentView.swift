@@ -119,7 +119,7 @@ struct ContentView: View {
                     .foregroundStyle(fondo)
             }
             .buttonStyle(.plain)
-            Text("Versione di prova 0.8 – mixer con musicisti").font(.caption2).foregroundStyle(testo2)
+            Text("Versione di prova 0.9 – band completa").font(.caption2).foregroundStyle(testo2)
         }
     }
 
@@ -128,10 +128,10 @@ struct ContentView: View {
         let vol = mixer.volumi[s] ?? 1
         return HStack(spacing: 8) {
             if !s.animazioni.isEmpty {
-                HStack(spacing: 0) {
+                HStack(spacing: s.animazioni.count > 1 ? -22 : 0) {
                     ForEach(s.animazioni, id: \.self) { a in
                         Animazione(nome: a, suona: mixer.inRiproduzione, attiva: attiva)
-                            .frame(width: s.animazioni.count > 1 ? 58 : 76, height: 76)
+                            .frame(width: s == .altro ? 104 : (s.animazioni.count > 1 ? 66 : 76), height: 76)
                     }
                 }
             }
