@@ -1,0 +1,70 @@
+<svg viewBox="0 0 380 340" xmlns="http://www.w3.org/2000/svg">
+<style>
+.k{fill:#000}
+.w{fill:#000;stroke:#fff;stroke-width:2}
+.l{fill:none;stroke:#000;stroke-linecap:round;stroke-linejoin:round}
+@keyframes bo{0%,100%{transform:translateY(0)}45%{transform:translateY(9px)}}
+@keyframes lg{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.915)}}
+@keyframes sw{0%,100%{transform:translateX(-6px) rotate(-9deg)}50%{transform:translateX(6px) rotate(9deg)}}
+@keyframes nd{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+@keyframes s1{0%,100%{transform:rotate(10deg) skewX(6deg)}50%{transform:rotate(-12deg) skewX(-8deg)}}
+@keyframes s2{0%,100%{transform:rotate(12deg) skewX(8deg)}50%{transform:rotate(-10deg) skewX(-6deg)}}
+@keyframes s3{0%,100%{transform:rotate(4deg)}35%{transform:rotate(-12deg) skewX(-6deg)}70%{transform:rotate(10deg) skewX(6deg)}}
+@keyframes pk{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(14deg)}}
+@keyframes fr{0%,24%{transform:translate(0,0)}25%,49%{transform:translate(-8px,5px)}50%,74%{transform:translate(4px,-2px)}75%,100%{transform:translate(-12px,7px)}}
+@keyframes st{0%{opacity:.95}50%{opacity:.3}100%{opacity:.95}}
+.bo{animation:bo .6s infinite ease-in-out}
+.lg{transform-origin:0 328px;animation:lg .6s infinite ease-in-out}
+.sw{transform-origin:193px 110px;animation:sw 2.4s infinite ease-in-out}
+.nd{animation:nd .6s infinite ease-in-out}
+.s1{transform-origin:178px 62px;animation:s1 2.4s infinite ease-in-out .15s}
+.s2{transform-origin:206px 62px;animation:s2 2.4s infinite ease-in-out .2s}
+.s3{transform-origin:192px 56px;animation:s3 1.2s infinite ease-in-out}
+.pk{transform-origin:146px 174px;animation:pk .3s infinite ease-in-out}
+.fr{animation:fr 2.4s infinite}
+.st{animation:st .15s infinite}
+</style>
+<g>
+<rect class="w" x="12" y="226" width="70" height="96" rx="4"/>
+<line x1="20" y1="246" x2="74" y2="246" stroke="#fff" stroke-width="1"/>
+<circle cx="34" cy="280" r="14" fill="none" stroke="#fff" stroke-width="1.5"/>
+<circle cx="60" cy="280" r="14" fill="none" stroke="#fff" stroke-width="1.5"/>
+</g>
+<g transform="translate(200 0) scale(0.8 1) skewY(-6) translate(-180 18)">
+<g class="lg">
+<path class="l" d="M178 216 L142 268 L130 318" stroke-width="22"/>
+<path d="M112 314 L146 314 L148 328 L104 328 C102 320 106 314 112 314 Z" class="k"/>
+<path class="l" d="M206 216 L246 264 L252 316" stroke-width="22"/>
+<path d="M240 312 L272 314 C280 318 280 328 274 328 L238 328 Z" class="k"/>
+</g>
+<g class="bo">
+<g class="k">
+<path d="M152 112 C164 100 182 98 194 100 C210 98 226 104 234 116 C242 140 238 180 226 222 L160 222 C148 180 144 140 152 112 Z"/>
+<g class="sw"><g class="nd">
+<g class="s3"><path d="M174 58 C168 80 170 104 176 120 L182 112 L186 124 L192 112 L198 124 L202 112 L208 120 C214 104 216 80 210 58 Z"/></g>
+<g class="s1"><path d="M178 58 C162 66 156 86 154 104 C153 112 150 118 146 122 L156 120 L156 128 L162 118 L166 126 L168 112 C170 96 174 82 184 72 Z"/></g>
+<g class="s2"><path d="M206 58 C222 66 228 86 230 104 C231 112 234 118 238 122 L228 120 L228 128 L222 118 L218 126 L216 112 C214 96 210 82 200 72 Z"/></g>
+<path d="M192 52 C178 52 172 64 174 78 C175 88 180 98 186 104 L186 112 L200 112 L200 104 C206 98 210 88 210 78 C212 64 206 52 192 52 Z"/>
+<path d="M172 76 C168 52 182 42 194 43 C210 44 218 56 212 78 C208 66 200 60 192 60 C184 62 178 66 172 76 Z"/>
+<path d="M186 56 C176 60 170 72 168 86 L176 76 Z"/>
+<path d="M198 56 C208 60 214 72 216 86 L208 76 Z"/>
+</g></g>
+</g>
+<line x1="170" y1="118" x2="222" y2="186" stroke="#fff" stroke-width="3"/>
+<path class="w" d="M190 186 L282 130 L288 140 L198 196 Z"/>
+<path class="w" d="M280 126 L304 116 C310 114 314 122 310 126 L290 140 Z"/>
+<circle cx="296" cy="118" r="1.8" fill="#fff"/><circle cx="302" cy="116" r="1.8" fill="#fff"/><circle cx="308" cy="120" r="1.8" fill="#fff"/><circle cx="300" cy="130" r="1.8" fill="#fff"/><circle cx="294" cy="133" r="1.8" fill="#fff"/><circle cx="288" cy="136" r="1.8" fill="#fff"/>
+<path class="w" d="M134 190 C126 172 138 160 152 166 C158 160 164 166 168 172 L178 168 C190 162 200 172 194 184 C190 194 196 204 190 218 C180 236 154 238 142 228 C132 220 140 206 134 190 Z"/>
+<path d="M150 188 C158 180 170 180 178 186 C172 198 160 204 150 200 Z" fill="none" stroke="#fff" stroke-width="1.2"/>
+<rect x="160" y="196" width="16" height="4" rx="1" fill="#fff" transform="rotate(-31 168 198)"/>
+<rect x="150" y="212" width="14" height="4" rx="1" fill="#fff" transform="rotate(-31 157 214)"/>
+<g class="st" stroke="#fff" stroke-width=".6">
+<line x1="152" y1="217" x2="284" y2="133"/><line x1="153" y1="219" x2="285" y2="135"/><line x1="154" y1="221" x2="286" y2="137"/><line x1="155" y1="223" x2="287" y2="139"/><line x1="156" y1="225" x2="288" y2="141"/><line x1="157" y1="227" x2="289" y2="143"/>
+</g>
+<path class="l" d="M162 120 C146 136 140 156 146 174" stroke-width="15"/>
+<g class="pk"><path class="l" d="M146 174 L168 202" stroke-width="11"/><ellipse class="k" cx="171" cy="206" rx="8" ry="6"/></g>
+<path class="l" d="M226 120 C244 132 250 146 248 160" stroke-width="15"/>
+<g class="fr"><path class="l" d="M248 160 L258 146" stroke-width="11"/><ellipse class="k" cx="260" cy="141" rx="8" ry="7" stroke="#fff" stroke-width="1.5"/></g>
+</g>
+</g>
+</svg>

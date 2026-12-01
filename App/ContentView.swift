@@ -119,18 +119,27 @@ struct ContentView: View {
                     .foregroundStyle(fondo)
             }
             .buttonStyle(.plain)
-            Text("Versione di prova 0.7 – mixer studio").font(.caption2).foregroundStyle(testo2)
+            Text("Versione di prova 0.8 – mixer con musicisti").font(.caption2).foregroundStyle(testo2)
         }
     }
 
     private func rigaTraccia(_ s: Stem) -> some View {
         let attiva = mixer.attiva(s)
         let vol = mixer.volumi[s] ?? 1
-        return VStack(spacing: 6) {
-            HStack(spacing: 10) {
+        return HStack(spacing: 8) {
+            if !s.animazioni.isEmpty {
+                HStack(spacing: 0) {
+                    ForEach(s.animazioni, id: \.self) { a in
+                        Animazione(nome: a, suona: mixer.inRiproduzione, attiva: attiva)
+                            .frame(width: s.animazioni.count > 1 ? 58 : 76, height: 76)
+                    }
+                }
+            }
+            VStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Circle().fill(s.colore).frame(width: 10, height: 10)
-                Text(s.nome).font(.system(size: 15, weight: .semibold))
-                Spacer()
+                Text(s.nome).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 2)
                 Text(db(vol)).font(.system(size: 12)).foregroundStyle(testo2)
                 bottone("M", acceso: mixer.muti.contains(s), colore: Stem.batteria.colore) { mixer.cambiaMuto(s) }
                 bottone("S", acceso: mixer.solo.contains(s), colore: Color(red: 1, green: 0.83, blue: 0.23)) { mixer.cambiaSolo(s) }
@@ -140,6 +149,7 @@ struct ContentView: View {
                                   set: { mixer.volumi[s] = Float($0); mixer.aggiornaVolumi() }), in: 0...1)
                 .tint(s.colore)
                 .frame(height: 28)
+            }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(scheda, in: RoundedRectangle(cornerRadius: 14))
@@ -149,7 +159,7 @@ struct ContentView: View {
     private func bottone(_ t: String, acceso: Bool, colore: Color, azione: @escaping () -> Void) -> some View {
         Button(action: azione) {
             Text(t).font(.system(size: 13, weight: .bold))
-                .frame(width: 44, height: 30)
+                .frame(width: 38, height: 30)
                 .background(acceso ? colore : tasto, in: RoundedRectangle(cornerRadius: 8))
                 .foregroundStyle(acceso ? fondo : Color(white: 0.95))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(white: 0.24)))
