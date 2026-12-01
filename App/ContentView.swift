@@ -29,6 +29,7 @@ struct ContentView: View {
     @State private var errore: String?
     @State private var modalita: Modalita = .quattro
     @State private var trascina: Double?
+    @State private var info = false
 
     var body: some View {
         ZStack {
@@ -37,6 +38,11 @@ struct ContentView: View {
                 HStack {
                     Text("ARNOSTEMS").font(.system(size: 28, weight: .bold))
                     Spacer()
+                    Button { info = true } label: {
+                        Image(systemName: "info.circle").font(.system(size: 20))
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Informazioni")
                     if !tracce.isEmpty {
                         Button { mixer.ferma(); tracce = [:]; titolo = "Nessun brano" } label: {
                             Image(systemName: "plus").font(.system(size: 18, weight: .semibold))
@@ -82,6 +88,7 @@ struct ContentView: View {
             .foregroundStyle(Color(white: 0.95))
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $info) { InfoView() }
         .fileImporter(isPresented: $scegli, allowedContentTypes: [.audio]) { r in
             if case .success(let url) = r { Task { await separa(url) } }
         }
