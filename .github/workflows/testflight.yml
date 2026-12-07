@@ -70,6 +70,7 @@ jobs:
           pip install spleeter==2.4.0
           pip install torch==2.5.0 --index-url https://download.pytorch.org/whl/cpu
           pip install coremltools==8.3.0
+          pip install "numpy==1.23.5"
           python tools/converti_spleeter.py ${{ matrix.nome }} ${{ matrix.file }}.mlpackage
       - uses: actions/upload-artifact@v4
         with:
