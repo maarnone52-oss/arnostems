@@ -62,8 +62,9 @@ assert n_conv == 7 * len(STEMS) and n_dec == 6 * len(STEMS) and n_bn == 12 * len
 
 
 class UNet(nn.Module):
-    def __init__(self, act_c, act_d):
+    def __init__(self, act_c, act_d, logit=False):
         super().__init__()
+        self.logit = logit
         ch = [2, 16, 32, 64, 128, 256, 512]
         self.c = nn.ModuleList([nn.Conv2d(ch[i], ch[i + 1], 5, 2) for i in range(6)])
         self.cb = nn.ModuleList([nn.BatchNorm2d(ch[i + 1], eps=1e-3) for i in range(6)])
@@ -85,8 +86,8 @@ class UNet(nn.Module):
             u = self.d[i](h)[:, :, 1:-2, 1:-2]
             u = self.db[i](self.act_d(u))
             h = torch.cat([convs[4 - i], u], 1) if i < 5 else u
-        m = torch.sigmoid(self.last(F.pad(h, (3, 3, 3, 3))))
-        return m * x
+        m = self.last(F.pad(h, (3, 3, 3, 3)))
+        return m if self.logit else torch.sigmoid(m) * x
 
 
 def carica(net, s):
@@ -125,9 +126,10 @@ FR = N // 2 + 1
 
 
 class Completo(nn.Module):
-    def __init__(self, nets):
+    def __init__(self, nets, softmax=False, media=False):
         super().__init__()
         self.nets = nn.ModuleList(nets)
+        self.softmax, self.media = softmax, media
 
     def forward(self, x):                      # (1, 2, L)
         xp = F.pad(x, (N, 0))[..., :(T - 1) * HOP + N]
@@ -136,6 +138,9 @@ class Completo(nn.Module):
         mag = torch.sqrt(re * re + im * im + 1e-20)
         spec = mag[:, :FB, :].permute(0, 2, 1).unsqueeze(0)    # (1, 2, T, FB)
         outs = [m(spec) for m in self.nets]
+        if self.softmax:   # "softmax_unet" (modello a 5 tracce)
+            sm = torch.softmax(torch.stack(outs, 0), 0)
+            outs = [sm[i] * spec for i in range(len(outs))]
         sq = [o * o for o in outs]
         tot = sq[0]
         for q in sq[1:]:
@@ -144,7 +149,10 @@ class Completo(nn.Module):
         res = []
         for q in sq:
             m = ((q + EPS / len(sq)) / tot)[0].permute(0, 2, 1)   # (2, FB, T)
-            m = F.pad(m, (0, 0, 0, FR - FB))
+            if self.media:
+                m = torch.cat([m, m.mean(1, keepdim=True).expand(-1, FR - FB, -1)], 1)
+            else:
+                m = F.pad(m, (0, 0, 0, FR - FB))
             z = torch.cat([re * m, im * m], 1)
             wv = F.conv_transpose1d(z, WIS, stride=HOP)[:, 0, N:]  # (2, len)
             wv = F.pad(wv, (0, L - wv.shape[-1]))
@@ -155,24 +163,33 @@ class Completo(nn.Module):
 x = torch.tensor(wav.T[None])
 zona = slice(40000, L - 60000)
 migliore = None
-for nome_a, ac, ad in [("elu/elu", F.elu, F.elu),
-                       ("leaky/relu", lambda v: F.leaky_relu(v, 0.2), F.relu),
-                       ("elu/relu", F.elu, F.relu),
-                       ("leaky/elu", lambda v: F.leaky_relu(v, 0.2), F.elu)]:
+prove = []
+for sm in ([True, False] if NOME == "5stems" else [False]):
+    for med in [False, True]:
+        for nome_a, ac, ad in [("elu/elu", F.elu, F.elu),
+                               ("leaky/relu", lambda v: F.leaky_relu(v, 0.2), F.relu),
+                               ("elu/relu", F.elu, F.relu),
+                               ("leaky/elu", lambda v: F.leaky_relu(v, 0.2), F.elu)]:
+            prove.append((sm, med, nome_a, ac, ad))
+for sm, med, nome_a, ac, ad in prove:
     nets = []
-    for s in range(len(STEMS)):
-        u = UNet(ac, ad); carica(u, s); u.eval(); nets.append(u)
-    modello = Completo(nets).eval()
+    for s_ in range(len(STEMS)):
+        u = UNet(ac, ad, logit=sm); carica(u, s_); u.eval(); nets.append(u)
+    modello = Completo(nets, softmax=sm, media=med).eval()
     with torch.no_grad():
         out = modello(x)[0].numpy()
     err = max(np.abs(out[i, :, zona] - ref[nm].T[:, zona]).max() for i, nm in enumerate(STEMS))
     amp = np.mean([np.abs(ref[nm]).mean() for nm in STEMS])
-    print(f"Attivazioni {nome_a}: errore max {err:.3e} (ampiezza media {amp:.3e})")
+    etichetta = f"{nome_a} softmax={sm} media={med}"
+    print(f"Prova {etichetta}: errore max {err:.3e} (ampiezza media {amp:.3e})")
     if migliore is None or err < migliore[0]:
-        migliore = (err, nome_a, modello)
+        migliore = (err, etichetta, modello)
+    if err < 1e-3:
+        break
 
 err, nome_a, modello = migliore
-print("Scelte attivazioni:", nome_a, "errore", f"{err:.3e}")
+print("Scelta:", nome_a, "errore", f"{err:.3e}")
+assert err < 1e-3, "Il modello non coincide con Spleeter originale"
 
 import coremltools as ct
 traced = torch.jit.trace(modello, x, check_trace=False)
