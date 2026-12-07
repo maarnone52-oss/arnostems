@@ -8,13 +8,17 @@ enum Stem: String, CaseIterable, Identifiable {
 }
 
 enum Modalita: String, CaseIterable, Identifiable {
-    case quattro, sei, alta
+    case quattro, sei, alta, spleeter4, spleeter5
     var id: String { rawValue }
+    /// Lunghezza del blocco audio che il modello elabora
+    var blocco: Int { (self == .spleeter4 || self == .spleeter5) ? 524288 : 343980 }
     var nome: String {
         switch self {
         case .quattro: "4 tracce"
         case .sei: "6 tracce (+ chitarra e piano)"
         case .alta: "4 tracce alta qualità (lenta)"
+        case .spleeter4: "Spleeter 4 tracce (licenza libera)"
+        case .spleeter5: "Spleeter 5 tracce (+ piano)"
         }
     }
     /// Passaggi: (file del modello, quali uscite tenere). L'alta qualità usa 4 reti, una per traccia.
@@ -23,12 +27,18 @@ enum Modalita: String, CaseIterable, Identifiable {
         case .quattro: [("HTDemucs", [0, 1, 2, 3])]
         case .sei: [("HTDemucs6", [0, 1, 2, 3, 4, 5])]
         case .alta: (0..<4).map { ("HTDemucsFT\($0)", [$0]) }
+        case .spleeter4: [("Spleeter4", [0, 1, 2, 3])]
+        case .spleeter5: [("Spleeter5", [0, 1, 2, 3, 4])]
         }
     }
     /// Ordine delle tracce in uscita dal modello (drums, bass, other, vocals[, guitar, piano])
     var ordine: [Stem] {
-        self == .sei ? [.batteria, .basso, .altro, .voce, .chitarra, .piano]
-                     : [.batteria, .basso, .altro, .voce]
+        switch self {
+        case .sei: [.batteria, .basso, .altro, .voce, .chitarra, .piano]
+        case .spleeter4: [.voce, .batteria, .basso, .altro]
+        case .spleeter5: [.voce, .piano, .batteria, .basso, .altro]
+        default: [.batteria, .basso, .altro, .voce]
+        }
     }
 }
 
@@ -57,11 +67,13 @@ struct Separator {
         // Normalizzazione come in Demucs
         var somma = 0.0, somma2 = 0.0
         for i in 0..<n { let m = Double(sx[i] + dx[i]) / 2; somma += m; somma2 += m * m }
-        let media = Float(somma / Double(n))
-        let dev = Float(max(sqrt(max(somma2 / Double(n) - Double(media * media), 0)), 1e-8))
+        // Demucs vuole il segnale normalizzato; Spleeter lo vuole così com'è
+        let spleeter = modalita == .spleeter4 || modalita == .spleeter5
+        let media: Float = spleeter ? 0 : Float(somma / Double(n))
+        let dev: Float = spleeter ? 1 : Float(max(sqrt(max(somma2 / Double(n) - Double(somma / Double(n) * somma / Double(n)), 0)), 1e-8))
         for i in 0..<n { sx[i] = (sx[i] - media) / dev; dx[i] = (dx[i] - media) / dev }
 
-        let L = Self.L
+        let L = modalita.blocco
         let passo = L * 3 / 4
         // Peso triangolare per sovrapporre i blocchi
         var peso = [Float](repeating: 0, count: L)

@@ -9,11 +9,12 @@ struct InfoView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("ARNOSTEMS").font(.system(size: 26, weight: .bold))
-                        Text("Versione 1.0 · © 2026 Maurizio Arnone").foregroundStyle(.secondary)
+                        Text("Versione 1.1 · © 2026 Maurizio Arnone").foregroundStyle(.secondary)
                     }
                     sezione("Cosa fa", "Separa un brano in tracce (voce, batteria, basso, chitarra, piano, altro) direttamente sull'iPhone, senza internet. Nessun dato viene inviato o raccolto.")
                     sezione("Uso delle tracce", "Le tracce separate sono destinate esclusivamente a uso personale, studio ed esercizio. L'utente è responsabile di avere i diritti sui brani che elabora.")
                     sezione("Riconoscimenti", "La separazione si basa su Demucs (Hybrid Transformer Demucs), sviluppato da Alexandre Défossez e Simon Rouard presso Meta AI Research.\nhttps://github.com/facebookresearch/demucs\n\nRouard, Massa, Défossez, \"Hybrid Transformers for Music Source Separation\", ICASSP 2023.")
+                    sezione("Spleeter", "Le modalità Spleeter usano i modelli di Spleeter di Deezer Research (R. Hennequin, A. Khlif, F. Voituret, M. Moussallam), distribuiti con licenza MIT.\nhttps://github.com/deezer/spleeter\nCopyright (c) 2019-present Deezer SA.")
                     sezione("Licenza di Demucs (MIT)", """
                     MIT License
 

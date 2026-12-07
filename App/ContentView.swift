@@ -126,7 +126,7 @@ struct ContentView: View {
                     .foregroundStyle(fondo)
             }
             .buttonStyle(.plain)
-            Text("Versione 1.0").font(.caption2).foregroundStyle(testo2)
+            Text("Versione 1.1 – con Spleeter").font(.caption2).foregroundStyle(testo2)
         }
     }
 

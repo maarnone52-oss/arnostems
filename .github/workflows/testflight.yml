@@ -43,8 +43,41 @@ jobs:
           name: ${{ matrix.file }}
           path: ${{ matrix.file }}.mlpackage
 
+  spleeter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: 4stems, file: Spleeter4 }
+          - { nome: 5stems, file: Spleeter5 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache modello
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ matrix.file }}.mlpackage
+          key: spleeter-${{ matrix.file }}-${{ hashFiles('tools/converti_spleeter.py') }}
+      - uses: actions/setup-python@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.10"
+      - name: Converti Spleeter in Core ML
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip install spleeter==2.4.0
+          pip install torch==2.5.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install coremltools==8.3.0
+          python tools/converti_spleeter.py ${{ matrix.nome }} ${{ matrix.file }}.mlpackage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}.mlpackage
+
   build:
-    needs: modello
+    needs: [modello, spleeter]
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -72,6 +105,14 @@ jobs:
         with:
           name: HTDemucsFT3
           path: App/HTDemucsFT3.mlpackage
+      - uses: actions/download-artifact@v4
+        with:
+          name: Spleeter4
+          path: App/Spleeter4.mlpackage
+      - uses: actions/download-artifact@v4
+        with:
+          name: Spleeter5
+          path: App/Spleeter5.mlpackage
 
       - name: Prepara il progetto Xcode
         run: |
