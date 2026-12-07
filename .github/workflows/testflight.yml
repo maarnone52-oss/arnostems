@@ -66,9 +66,11 @@ jobs:
           python-version: "3.10"
       - name: Converti Spleeter in Core ML
         if: steps.cache.outputs.cache-hit != 'true'
-        env:
-          GITHUB_REPOSITORY: deezer/spleeter
         run: |
+          mkdir -p pretrained_models/${{ matrix.nome }}
+          curl -sL https://github.com/deezer/spleeter/releases/download/v1.4.0/${{ matrix.nome }}.tar.gz | tar xz -C pretrained_models/${{ matrix.nome }}
+          touch pretrained_models/${{ matrix.nome }}/.probe
+          ls pretrained_models/${{ matrix.nome }}
           pip install spleeter==2.4.0
           pip install torch==2.5.0 --index-url https://download.pytorch.org/whl/cpu
           pip install coremltools==8.3.0
