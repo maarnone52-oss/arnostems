@@ -30,6 +30,9 @@ struct ContentView: View {
     @State private var modalita: Modalita = .quattro
     @State private var trascina: Double?
     @State private var info = false
+    @State private var sceltaEsporta = false
+    @State private var daCondividere: [Any] = []
+    @State private var mostraCondividi = false
 
     var body: some View {
         ZStack {
@@ -89,6 +92,16 @@ struct ContentView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $info) { InfoView() }
+        .sheet(isPresented: $mostraCondividi) { FoglioCondividi(elementi: daCondividere) }
+        .confirmationDialog("Esporta le tracce", isPresented: $sceltaEsporta, titleVisibility: .visible) {
+            Button("Cartella \"\(titolo)\"") { esporta(zip: false) }
+            Button("File ZIP") { esporta(zip: true) }
+            Button("File singoli") {
+                daCondividere = Stem.allCases.compactMap { tracce[$0] }
+                mostraCondividi = true
+            }
+            Button("Annulla", role: .cancel) {}
+        }
         .fileImporter(isPresented: $scegli, allowedContentTypes: [.audio]) { r in
             if case .success(let url) = r { Task { await separa(url) } }
         }
@@ -126,7 +139,7 @@ struct ContentView: View {
                     .foregroundStyle(fondo)
             }
             .buttonStyle(.plain)
-            Text("Versione 1.2 – con Spleeter").font(.caption2).foregroundStyle(testo2)
+            Text("Versione 1.3 – esporta cartella o ZIP").font(.caption2).foregroundStyle(testo2)
         }
     }
 
@@ -214,12 +227,13 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(mixer.inRiproduzione ? "Pausa" : "Play")
-                ShareLink(items: Stem.allCases.compactMap { tracce[$0] }) {
+                Button { sceltaEsporta = true } label: {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 17, weight: .semibold))
                         .frame(width: 44, height: 44)
                         .background(tasto, in: Circle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Esporta le tracce")
             }
         }
@@ -246,6 +260,17 @@ struct ContentView: View {
         if v < 0.001 { return "-∞ dB" }
         let d = 20 * log10(v)
         return d > -0.5 ? "0 dB" : String(format: "%.0f dB", d)
+    }
+
+    private func esporta(zip: Bool) {
+        do {
+            let file = Stem.allCases.compactMap { tracce[$0] }
+            let dir = try Esporta.cartella(file, nome: titolo)
+            daCondividere = [zip ? try Esporta.zip(dir) : dir]
+            mostraCondividi = true
+        } catch {
+            errore = "Esportazione non riuscita: \(error.localizedDescription)"
+        }
     }
 
     private func separa(_ url: URL) async {
