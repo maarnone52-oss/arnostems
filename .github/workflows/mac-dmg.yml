@@ -1,0 +1,87 @@
+name: DMG per Mac
+
+on:
+  workflow_dispatch:
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Modello HTDemucs
+        uses: actions/cache/restore@v4
+        with:
+          path: HTDemucs.mlpackage
+          key: modello-HTDemucs--${{ hashFiles('tools/converti_modello.py') }}
+          fail-on-cache-miss: true
+      - name: Modello HTDemucs6
+        uses: actions/cache/restore@v4
+        with:
+          path: HTDemucs6.mlpackage
+          key: modello-HTDemucs6--${{ hashFiles('tools/converti_modello.py') }}
+          fail-on-cache-miss: true
+      - name: Modello HTDemucsFT0
+        uses: actions/cache/restore@v4
+        with:
+          path: HTDemucsFT0.mlpackage
+          key: modello-HTDemucsFT0-int8-${{ hashFiles('tools/converti_modello.py') }}
+          fail-on-cache-miss: true
+      - name: Modello HTDemucsFT1
+        uses: actions/cache/restore@v4
+        with:
+          path: HTDemucsFT1.mlpackage
+          key: modello-HTDemucsFT1-int8-${{ hashFiles('tools/converti_modello.py') }}
+          fail-on-cache-miss: true
+      - name: Modello HTDemucsFT2
+        uses: actions/cache/restore@v4
+        with:
+          path: HTDemucsFT2.mlpackage
+          key: modello-HTDemucsFT2-int8-${{ hashFiles('tools/converti_modello.py') }}
+          fail-on-cache-miss: true
+      - name: Modello HTDemucsFT3
+        uses: actions/cache/restore@v4
+        with:
+          path: HTDemucsFT3.mlpackage
+          key: modello-HTDemucsFT3-int8-${{ hashFiles('tools/converti_modello.py') }}
+          fail-on-cache-miss: true
+      - name: Modello Spleeter4
+        uses: actions/cache/restore@v4
+        with:
+          path: Spleeter4.mlpackage
+          key: spleeter-Spleeter4-${{ hashFiles('tools/converti_spleeter.py') }}
+          fail-on-cache-miss: true
+      - name: Modello Spleeter5
+        uses: actions/cache/restore@v4
+        with:
+          path: Spleeter5.mlpackage
+          key: spleeter-Spleeter5-${{ hashFiles('tools/converti_spleeter.py') }}
+          fail-on-cache-miss: true
+      - name: Sposta i modelli nell'app
+        run: for m in *.mlpackage; do mv "$m" App/; done; ls App
+      - name: Prepara il progetto
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          brew install xcodegen
+          xcodegen generate
+      - name: Compila per Mac (Mac Catalyst)
+        run: |
+          xcodebuild -project ARNOSTEMS.xcodeproj -scheme ARNOSTEMS -configuration Release \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -derivedDataPath "$RUNNER_TEMP/dd" build \
+            SUPPORTS_MACCATALYST=YES ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Crea il DMG
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-maccatalyst/ARNOSTEMS.app"
+          codesign --force --deep -s - "$APP"
+          mkdir -p "$RUNNER_TEMP/dmg"
+          cp -R "$APP" "$RUNNER_TEMP/dmg/"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applicazioni"
+          hdiutil create -volname ARNOSTEMS -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO ARNOSTEMS-Mac.dmg
+          ls -la ARNOSTEMS-Mac.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARNOSTEMS-Mac-dmg
+          path: ARNOSTEMS-Mac.dmg
+          compression-level: 0
